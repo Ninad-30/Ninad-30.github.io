@@ -50,7 +50,7 @@ const onScroll = () => {
     el.style.opacity = o;
     el.style.transform = `translateY(${k === 0 ? `calc(-50% - ${heroS * 60}px)` : `${(1 - o) * 24}px`})`;
   });
-  const on = Math.floor(clamp(progress(stSection) * 1.25) * words.length);
+  const on = Math.floor(clamp(progress(stSection) * 1.7) * words.length);
   words.forEach((w, i) => w.classList.toggle('on', i < on));
   if (!statsShown && on >= words.length) { // the numbers appear once the thesis has been read
     statsShown = true;
