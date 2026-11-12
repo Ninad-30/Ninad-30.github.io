@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ninad Chaphekar · Machine learning that earns its trust</title>
+<meta name="description" content="Ninad Chaphekar: ML engineer at Falkonry, ex-American Express, IIT Bombay. Anomaly detection, generative models and trustworthy AI.">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='black'/><text x='32' y='43' font-family='-apple-system,Helvetica,Arial' font-size='30' font-weight='700' text-anchor='middle' fill='white'>N</text></svg>">
+<link rel="stylesheet" href="styles.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+</head>
+<body>
+
+<nav class="nav" aria-label="Primary">
+  <div class="nav-inner">
+    <a class="nav-brand" href="#top">Ninad Chaphekar</a>
+    <div class="nav-links">
+      <a href="#work">Work</a>
+      <a href="#research">Research</a>
+      <a href="#projects">Projects</a>
+      <a href="#questions">Questions</a>
+      <a href="#about">About</a>
+      <a href="#contact">Contact</a>
+    </div>
+    <a class="pill pill-small" href="assets/Ninad_Chaphekar_CV.pdf" download>CV</a>
+  </div>
+</nav>
+
+<main id="top">
+
+<!-- HERO: scroll-driven 3D point cloud -->
+<section class="hero" id="hero" aria-label="Introduction">
+  <div class="hero-sticky">
+    <canvas id="cloud" aria-hidden="true"></canvas>
+    <div class="hero-vignette"></div>
+
+    <div class="stage stage-title" data-stage="0">
+      <p class="eyebrow">ML Engineer · Falkonry &nbsp;|&nbsp; IIT Bombay</p>
+      <h1>Ninad Chaphekar</h1>
+      <p class="hero-sub">Machine learning that earns its trust.<br><span class="dim">Even when the data doesn't.</span></p>
+      <p class="scroll-hint">Scroll to denoise <span aria-hidden="true">↓</span></p>
+    </div>
+
+    <div class="stage stage-low" data-stage="1">
+      <h2>Find structure in noise.</h2>
+      <p>Self-supervised learning on 3D point clouds taught me how hard that is. You're looking at about six thousand points of proof.</p>
+    </div>
+    <div class="stage stage-low" data-stage="2">
+      <h2>Generate what's scarce.</h2>
+      <p>That's a red blood cell. Synthetic, obviously. Diffusion and Poisson-flow models for medical imaging, where real data is rare.</p>
+    </div>
+    <div class="stage stage-low" data-stage="3">
+      <h2>Catch what doesn't belong.</h2>
+      <p>See the red spike? No labels, no thresholds. Anomaly detection for industrial time series, running on the edge.</p>
+    </div>
+  </div>
+</section>
+
+<!-- STATEMENT: word-by-word reveal -->
+<section class="statement" id="statement" aria-label="Thesis">
+  <div class="statement-sticky">
+    <p class="statement-text" id="statementText">From scarce medical images to rare credit events to machines that never flag their own failures, every model I have built has had to earn trust from data that falls short. How do you trust a model you cannot assess? That question is my job.</p>
+  </div>
+</section>
+
+<!-- NUMBERS -->
+<section class="section light" id="numbers">
+  <div class="wrap">
+    <p class="eyebrow reveal">The numbers</p>
+    <h2 class="headline reveal">Statistically significant.<br><span class="grad">All of them.</span></h2>
+    <div class="stats">
+      <div class="stat reveal"><div class="stat-num"><span data-count="9.03" data-dec="2">9.03</span><small>/10</small></div><p>GPA at IIT Bombay. Aerospace major, AI &amp; Data Science minor.</p></div>
+      <div class="stat reveal"><div class="stat-num"><small>#</small><span data-count="4">4</span></div><p>Department rank, out of 100+ students.</p></div>
+      <div class="stat reveal"><div class="stat-num"><span data-count="1484">1484</span></div><p>All India Rank, JEE Advanced. Among 150,000+ candidates.</p></div>
+      <div class="stat reveal"><div class="stat-num"><span data-count="99.74" data-dec="2">99.74</span><small>%ile</small></div><p>JEE Mains, among 1.4 million. The other 0.26% were having a great day.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- WORK -->
+<section class="section grey" id="work">
+  <div class="wrap">
+    <p class="eyebrow reveal">Work</p>
+    <h2 class="headline reveal">Shipped.<br><span class="grad">Not just trained.</span></h2>
+
+    <article class="card card-dark card-hero reveal">
+      <div class="card-copy">
+        <p class="card-meta">Aug 2026 – Present · Machine Learning Engineer</p>
+        <h3>Falkonry</h3>
+        <p class="card-lead">Deep learning for industrial time series, on edge devices, where nobody hands you labels.</p>
+        <ul class="bullets">
+          <li><b>Label-free, threshold-free evaluation</b> for deep anomaly detectors: 7+ synthetic distortions, cross-model normalization, AUC ranking. Validated on 4 model families.</li>
+          <li><b>Agentic AutoML</b> that takes non-experts from raw industrial data to a deployable PyTorch model: retrieval, training, tuning and packaging for cloud and edge.</li>
+          <li><b>Compact time-series embeddings</b> that turn opaque anomaly scores into interpretable similarity signals.</li>
+        </ul>
+      </div>
+      <div class="demo">
+        <div class="demo-head">
+          <span class="demo-title">Go on, break it.</span>
+          <span class="demo-count" id="anomCount">Injected 0 · Caught 0</span>
+        </div>
+        <canvas id="anom" role="button" tabindex="0" aria-label="Live signal. Click to inject an anomaly."></canvas>
+        <p class="demo-note">Click the signal to inject an anomaly. This toy uses a z-score. The real one doesn't need a threshold. Don't tell it.</p>
+      </div>
+    </article>
+
+    <article class="card card-white reveal">
+      <p class="card-meta">Jun 2024 – Jun 2026 · Senior Analyst, Data Science · Intern in 2023, returned on a pre-placement offer</p>
+      <h3>American Express <span class="h3-sub">Global Decision Sciences</span></h3>
+      <p class="card-lead">Rare events, enormous data, and models that had to explain themselves to risk managers.</p>
+      <div class="tiles">
+        <div class="tile"><div class="tile-num"><span data-count="50">50</span>M+</div><p>records behind a rank-ordering system rebuilt from a static XGBoost classifier</p></div>
+        <div class="tile"><div class="tile-num"><span data-count="0.06" data-dec="2">0.06</span>%</div><p>event rate, with ranking quality sustained. Needle, meet haystack.</p></div>
+        <div class="tile"><div class="tile-num">5 → 2</div><p>months of lag, cut by maturity-curve calibration, lifting segment accuracy up to 50%</p></div>
+        <div class="tile"><div class="tile-num"><span data-count="20">20</span>+</div><p>teammates on the auto-retraining platform I shipped, running 4+ production models monthly</p></div>
+      </div>
+      <div class="demo demo-light">
+        <div class="demo-head">
+          <span class="demo-title dark-text">Find the needles.</span>
+          <span class="demo-count" id="rankCount" aria-live="polite"></span>
+        </div>
+        <canvas id="rank" aria-label="1,200 prospects as dots. A few would respond. Ranking moves them to the front of the mailing list."></canvas>
+        <div class="demo-controls">
+          <div class="seg" role="group" aria-label="Mailing order">
+            <button data-mode="random" class="on">Random</button><button data-mode="ranked">Ranked</button>
+          </div>
+          <label class="range">Mail the top <b id="rankPct">20%</b><input id="rankBudget" type="range" min="5" max="60" value="20"></label>
+        </div>
+        <p class="demo-note">Each dot is a prospect. Blue ones get mailed, bright ones would actually respond. The real event rate is 0.06%. I turned it up about 17× so you'd have something to look at.</p>
+      </div>
+      <ul class="bullets cols">
+        <li>Uplift estimation of offer sensitivity, feeding a customer value score that drove targeting.</li>
+        <li>Bootstrap and Monte Carlo framework for statistically reliable operating thresholds.</li>
+        <li>SHAP and PDP explainability for rare-event credit-risk models and model risk management.</li>
+        <li>As an intern: a PyTorch GRU on unified time-series data, with significant out-of-time Gini lift.</li>
+      </ul>
+    </article>
+
+    <article class="card card-white card-slim reveal">
+      <p class="card-meta">May – Jul 2022 · Computer Vision Researcher (Intern)</p>
+      <h3>Assert AI</h3>
+      <p class="card-lead">Pose estimation with MediaPipe and OpenCV classifying 7+ gym activities, and YOLO on Nvidia GPUs via DeepStream for multi-stream inventory tracking. I taught a computer to count squats so I wouldn't have to.</p>
+    </article>
+  </div>
+</section>
+
+<!-- RESEARCH -->
+<section class="section dark" id="research">
+  <div class="wrap">
+    <p class="eyebrow reveal">Research · IIT Bombay</p>
+    <h2 class="headline reveal">Where the questions<br><span class="grad">started.</span></h2>
+    <div class="grid3">
+      <article class="rcard reveal">
+        <p class="tag">Diffusion · Alignment</p>
+        <h3>Direct Preference Optimization for medical image synthesis</h3>
+        <p>Adapted DPO to fine-tune U-Net diffusion models so generated images align with expert criteria, bypassing RLHF entirely. Evaluated on BloodMNIST and SipakMed across resolutions.</p>
+        <p class="guide">Guide: Prof. Kshitij Jadhav</p>
+        <a class="link" href="https://github.com/Ninad-30/CureCraft_DPO" target="_blank" rel="noopener">View code</a>
+      </article>
+      <article class="rcard reveal">
+        <p class="tag">Generative models</p>
+        <h3>Poisson Flow Generative Models (PFGM++)</h3>
+        <p>Trained PFGM++ for high-fidelity medical images and compared against diffusion on BloodMNIST: faster sampling and a <b>4%+ better FID</b>. Physics-inspired generation, minus the waiting.</p>
+        <p class="guide">Guide: Prof. Sunita Sarawagi</p>
+        <a class="link" href="https://github.com/Ninad-30/PFGM_for_medical_images" target="_blank" rel="noopener">View code</a>
+      </article>
+      <article class="rcard reveal">
+        <p class="tag">Scientific computing</p>
+        <h3>Traumatic brain injury impact simulation</h3>
+        <p>A nonlinear finite element model of the human head with <b>70+ anatomical components</b>, dynamic explicit integration, and validated intracranial pressure fields for crash safety. Yes, I simulated head impacts. For science.</p>
+        <p class="guide">Guide: Prof. Krishnendu Haldar</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- PROJECTS -->
+<section class="section light" id="projects">
+  <div class="wrap">
+    <p class="eyebrow reveal">Projects</p>
+    <h2 class="headline reveal">Side quests.<br><span class="grad">Fully explored.</span></h2>
+    <div class="bento">
+      <article class="bcard bcard-wide reveal">
+        <div>
+          <p class="tag">Reinforcement learning</p>
+          <h3>Bandits, a snake, and a transformer</h3>
+          <p>UCB, KL-UCB and Thompson Sampling with sub-linear regret. A Deep Q-Network that plays Snake better than I do. A reproduction of Prompt Decision Transformer that surfaced a context-length limitation.</p>
+          <p class="guide">Guide: Prof. Shivaram Kalyanakrishnan</p>
+          <p class="links"><a class="link" href="https://github.com/Ninad-30/Bernoulli-Bandits" target="_blank" rel="noopener">Bandits</a><a class="link" href="https://github.com/Ninad-30/DeepQNet_for_SnakeGame" target="_blank" rel="noopener">Snake DQN</a></p>
+        </div>
+        <div class="bandit" id="bandit">
+          <p class="demo-title dark-text">Beat Thompson Sampling.</p>
+          <p class="bandit-sub">Three machines, hidden payout odds, <span id="pullsLeft">20</span> pulls left.</p>
+          <div class="arms">
+            <button class="arm" data-arm="0"><span class="arm-name">A</span><span class="arm-stat">0 / 0</span></button>
+            <button class="arm" data-arm="1"><span class="arm-name">B</span><span class="arm-stat">0 / 0</span></button>
+            <button class="arm" data-arm="2"><span class="arm-name">C</span><span class="arm-stat">0 / 0</span></button>
+          </div>
+          <p class="bandit-score" id="banditScore" aria-live="polite">You 0 · Thompson 0</p>
+          <p class="bandit-msg" id="banditMsg">&nbsp;</p>
+          <button class="pill pill-small pill-ghost" id="banditReset">Reset</button>
+        </div>
+      </article>
+
+      <article class="bcard bcard-wide bcard-snake reveal">
+        <div class="snake-box">
+          <canvas id="snake" width="640" height="480" tabindex="0" aria-label="Snake game played live by a neural network"></canvas>
+        </div>
+        <div>
+          <p class="tag">Live · running in your browser</p>
+          <h3>My Deep Q-Network, playing Snake right now</h3>
+          <p>Not a recording. These are the actual trained weights from my repo: 11 inputs, 256 hidden units, 3 actions, 1,000 games of practice. It sees danger and food direction, nothing else, which is why it occasionally traps itself. Relatable.</p>
+          <div class="qbars" aria-hidden="true">
+            <div class="qbar"><span>Left</span><i id="q2"></i></div>
+            <div class="qbar"><span>Straight</span><i id="q0"></i></div>
+            <div class="qbar"><span>Right</span><i id="q1"></i></div>
+          </div>
+          <p class="snake-score" id="snakeScore" aria-live="polite">Score 0 · Best 0</p>
+          <button class="pill pill-small" id="snakeToggle">Take over</button>
+          <p class="guide" id="snakeHelp">Think you can beat it? Arrow keys or WASD. On a phone, tap the left or right half to turn.</p>
+        </div>
+      </article>
+
+      <article class="bcard reveal">
+        <p class="tag">Self-supervised learning</p>
+        <h3>Contrastive learning for 3D point clouds</h3>
+        <p>PointNet and EdgeConv encoders trained with InfoNCE, SimCLR and MoCo. <b>90%+ precision</b> on downstream classification, clustering and retrieval. The opening animation was a hint.</p>
+        <p class="guide">Guide: Prof. Biplab Banerjee</p>
+        <a class="link" href="https://github.com/Ninad-30/GNR650" target="_blank" rel="noopener">View code</a>
+      </article>
+
+      <article class="bcard bcard-blur reveal" tabindex="0">
+        <p class="tag">Computer vision</p>
+        <h3 class="blurry">DeblurGAN, reimplemented</h3>
+        <p class="blurry">Ported the DeblurGAN architecture from PyTorch to TensorFlow with perceptual and Wasserstein losses, stress-tested against simulated blur kernels. SNR 19.06, SSIM 0.807 on a scaled-down GoPro dataset.</p>
+        <p class="guide">Guide: Prof. Biplab Banerjee</p>
+        <p class="blur-hint">Hover to deblur</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- OPEN QUESTIONS -->
+<section class="section dark" id="questions">
+  <div class="wrap">
+    <p class="eyebrow reveal">Open questions</p>
+    <h2 class="headline reveal">Still unanswered.<br><span class="grad">I checked.</span></h2>
+    <ol class="questions">
+      <li class="reveal">
+        <span class="q-num">01</span>
+        <div>
+          <h3>How do you trust a model you cannot assess?</h3>
+          <p>In industrial time series, labels are scarce, anomalies are ill-defined and every threshold is a judgment call. I built a benchmark that ranks detectors without labels or thresholds. What I want next is the theory under it: uncertainty quantification and sequential generative models for time series.</p>
+        </div>
+      </li>
+      <li class="reveal">
+        <span class="q-num">02</span>
+        <div>
+          <h3>How far can an agent be trusted when its signal can't?</h3>
+          <p>I'm building LLM agents that tune anomaly models on their own. As AI moves from predictions to actions, an agent acting on an unreliable signal fails at scale. I want to know what can be formally verified about such systems, and what can't.</p>
+        </div>
+      </li>
+      <li class="reveal">
+        <span class="q-num">03</span>
+        <div>
+          <h3>Can synthetic anomalies teach us to find real ones?</h3>
+          <p>My benchmark distorts healthy signals on purpose to see which detectors notice. My medical imaging work generated data because real data was scarce. Both rest on the same bet: synthetic data is only as valuable as our ability to trust it.</p>
+        </div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section class="section grey" id="about">
+  <div class="wrap about">
+    <div class="photo reveal">
+      <img src="assets/photo.jpg" alt="Ninad Chaphekar" onerror="this.remove()">
+      <span class="monogram" aria-hidden="true">NC</span>
+    </div>
+    <div>
+      <p class="eyebrow reveal">About</p>
+      <h2 class="headline headline-sm reveal">Aerospace engineer by degree.<br><span class="grad">ML engineer by gradient descent.</span></h2>
+      <p class="body reveal">I studied Aerospace Engineering at IIT Bombay, picked up a minor in AI and Data Science, and never quite came back down. Two years at American Express taught me to model events that almost never happen. At Falkonry I now build models for machines that never admit when something is wrong.</p>
+      <p class="body reveal">The common thread: accuracy, stability and responsibility have to hold together, especially when labels are scarce and ground truth is missing. Next up is research-grade depth in the foundations of trustworthy AI, from uncertainty to verification of the agents we're all busy building.</p>
+
+      <div class="about-grid">
+        <div class="reveal">
+          <h4>Giving back</h4>
+          <ul class="plain">
+            <li><b>Teaching Assistant</b>, Calculus II. 40+ first-years, weekly tutorials.</li>
+            <li><b>Department Academic Mentor</b> to 6+ sophomores.</li>
+            <li><b>80+ hours</b> teaching Math and Chemistry to underprivileged students with NSS.</li>
+          </ul>
+        </div>
+        <div class="reveal">
+          <h4>Toolbox</h4>
+          <div class="chips">
+            <span>Python</span><span>PyTorch</span><span>C++</span><span>SQL</span><span>PySpark</span><span>XGBoost</span><span>scikit-learn</span><span>TensorFlow</span><span>SHAP</span><span>ONNX</span><span>Docker</span><span>AWS</span><span>GCP</span><span>LangGraph</span><span>DeepEval</span><span>Pi Harness</span><span>MATLAB</span><span>Hive</span><span>Bash</span><span>Git</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section class="section dark contact" id="contact">
+  <div class="wrap center">
+    <h2 class="headline reveal">Let's talk.<br><span class="grad">No thresholds required.</span></h2>
+    <p class="body center-body reveal">Research collaborations, hard problems with bad data, or opinions on evaluation metrics. All welcome.</p>
+    <div class="cta reveal">
+      <a class="pill" href="https://www.linkedin.com/in/ninad-chaphekar-3215a7204/" target="_blank" rel="noopener">LinkedIn</a>
+      <a class="pill pill-ghost-dark" href="https://github.com/Ninad-30/" target="_blank" rel="noopener">GitHub</a>
+      <a class="pill pill-ghost-dark" href="assets/Ninad_Chaphekar_CV.pdf" download>Download CV</a>
+    </div>
+  </div>
+  <footer class="footer">
+    <p>No models were overfit in the making of this website.</p>
+    <p>© 2026 Ninad Chaphekar · Mumbai, India</p>
+  </footer>
+</section>
+
+</main>
+<script type="module" src="main.js"></script>
+</body>
+</html>
