@@ -600,6 +600,31 @@ $('.bcard-blur').addEventListener('click', (e) => e.currentTarget.classList.togg
   $('#termClose').addEventListener('click', close);
 }
 
+/* ---------- Career as a loss curve: falls overall, spikes where I was wrong ---------- */
+{
+  const svg = $('#lossSvg'), note = $('#lossNote'), W = 640, H = 190, P = 16;
+  const EV = [
+    { x: 0.14, a: 0.28, t: 'IIT Bombay, diffusion models', n: 'Samples looked real. The model had overfit. Judging by eye was not evaluation.' },
+    { x: 0.32, a: 0.16, t: 'IIT Bombay, RL course', n: 'I set out to reproduce a paper and found a limitation instead. Reproducing is not confirming.' },
+    { x: 0.58, a: 0.32, t: 'American Express', n: '99.94% accurate by predicting that nothing happens. Point predictions wobbled until I reframed them as a rank order.' },
+    { x: 0.86, a: 0.2, t: 'Falkonry', n: 'No labels, no thresholds, no answer key. Still training.' },
+  ];
+  const f = (x) => 0.12 + 0.8 * Math.exp(-3.2 * x) + EV.reduce((s, e) => s + e.a * Math.exp(-(((x - e.x) / 0.035) ** 2)), 0);
+  const X = (x) => P + x * (W - 2 * P), Y = (y) => H - 26 - y * (H - 50);
+  const path = Array.from({ length: 161 }, (_, i) => `${i ? 'L' : 'M'}${X(i / 160).toFixed(1)},${Y(f(i / 160)).toFixed(1)}`).join('');
+  const bands = [[0, 0.42, 'IIT Bombay'], [0.42, 0.76, 'American Express'], [0.76, 1, 'Falkonry']];
+  svg.innerHTML =
+    bands.map(([a, b, l], k) => (k ? `<line class="band" x1="${X(a)}" x2="${X(a)}" y1="8" y2="${H - 22}"/>` : '') + `<text x="${X((a + b) / 2)}" y="${H - 6}" text-anchor="middle">${l}</text>`).join('') +
+    `<path class="curve" d="${path}"/>` +
+    EV.map((e, i) => `<circle cx="${X(e.x)}" cy="${Y(f(e.x))}" r="6" tabindex="0" data-i="${i}" role="button" aria-label="${e.t}: ${e.n}"/>`).join('') +
+    `<text x="${W - P}" y="${Y(f(1)) - 10}" text-anchor="end">still training</text>`;
+  const pick = (c) => {
+    $$('circle', svg).forEach((o) => o.classList.toggle('on', o === c));
+    note.textContent = `${EV[c.dataset.i].t}: ${EV[c.dataset.i].n}`;
+  };
+  $$('circle', svg).forEach((c) => ['mouseenter', 'focus', 'click'].forEach((ev) => c.addEventListener(ev, () => pick(c))));
+}
+
 /* ---------- The site models the visitor: a tiny Dirichlet-multinomial guess, shown with its uncertainty ---------- */
 {
   const CATS = [

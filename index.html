@@ -34,6 +34,7 @@
   <div class="hero-sticky">
     <canvas id="cloud" aria-hidden="true"></canvas>
     <div class="hero-vignette"></div>
+    <a class="skip" href="#numbers">Skip intro <span aria-hidden="true">↓</span></a>
 
     <div class="stage stage-title" data-stage="0">
       <p class="eyebrow">ML Engineer · Falkonry &nbsp;|&nbsp; IIT Bombay</p>
@@ -153,6 +154,7 @@
         <div class="tile"><div class="tile-num">5 → 2</div><p>months of lag, cut by maturity-curve calibration, lifting segment accuracy up to 50%</p></div>
         <div class="tile"><div class="tile-num"><span data-count="20">20</span>+</div><p>teammates on the auto-retraining platform I shipped, running 4+ production models monthly</p></div>
       </div>
+      <details class="try"><summary class="pill pill-small pill-ghost">Try it: find the needles</summary>
       <div class="demo demo-light">
         <div class="demo-head">
           <span class="demo-title dark-text">Find the needles.</span>
@@ -167,6 +169,7 @@
         </div>
         <p class="demo-note">Each dot is a prospect. Blue ones get mailed, bright ones would actually respond. The real event rate is 0.06%. I turned it up about 17× so you'd have something to look at.</p>
       </div>
+      </details>
       <ul class="bullets cols">
         <li>Uplift estimation of offer sensitivity, feeding a customer value score that drove targeting.</li>
         <li>Bootstrap and Monte Carlo framework for statistically reliable operating thresholds.</li>
@@ -205,6 +208,7 @@
       </div>
     </article>
 
+    <details class="try try-dark"><summary class="pill pill-small pill-ghost-dark">Try it: you're the detector</summary>
     <div class="demo demo-wide reveal">
       <div class="demo-head">
         <span class="demo-title">Your turn. You're the detector.</span>
@@ -217,6 +221,7 @@
       </div>
       <p class="demo-note demo-out" id="detectOut" aria-live="polite"></p>
     </div>
+    </details>
     <p class="takeaway reveal">Still learning this one. It's why the open questions below exist.</p>
   </div>
 </section>
@@ -289,58 +294,57 @@
 </section>
 
 <!-- LESSONS -->
-<section class="section grey" id="lessons">
+<section class="section dark" id="lessons">
   <div class="wrap">
-    <p class="eyebrow reveal">Things I got wrong</p>
-    <h2 class="headline reveal">Wrong first.<br><span class="grad">Right eventually.</span></h2>
-    <div class="grid3">
-      <article class="lesson reveal">
+    <h2 class="headline reveal">Wrong first.<br><span class="grad">Unanswered still.</span></h2>
+    <div class="duo">
+      <div>
+        <p class="eyebrow reveal">Things I got wrong</p>
+        <div class="stack">
+<article class="lesson reveal">
         <p class="belief"><s>Accuracy is the goal.</s></p>
         <p>At a 0.06% event rate, a model can be 99.94% accurate by predicting that nothing ever happens. Point predictions wobbled on skewed, volatile data. Reframing them as a rank order is what held.</p>
         <p class="guide">Learned at American Express</p>
       </article>
-      <article class="lesson reveal">
+<article class="lesson reveal">
         <p class="belief"><s>If the samples look real, the model is good.</s></p>
         <p>A generative model can overfit and still produce convincing medical images. A model's limits matter as much as its capabilities, and you only find them if you go looking.</p>
         <p class="guide">Learned on diffusion models at IIT Bombay</p>
       </article>
-      <article class="lesson reveal">
+<article class="lesson reveal">
         <p class="belief"><s>Reproducing a paper means confirming it.</s></p>
         <p>I set out to reproduce Prompt Decision Transformer's benchmarks and found a context-length-dependent limitation in its reward-to-go conditioning instead. Preliminary, but I've read results sections differently ever since.</p>
         <p class="guide">Learned in a reinforcement learning course</p>
       </article>
-    </div>
-  </div>
-</section>
-
-<!-- OPEN QUESTIONS -->
-<section class="section dark" id="questions">
-  <div class="wrap">
-    <p class="eyebrow reveal">Open questions</p>
-    <h2 class="headline reveal">Still unanswered.<br><span class="grad">I checked.</span></h2>
-    <ol class="questions">
-      <li class="reveal">
+        </div>
+      </div>
+      <div id="questions">
+        <p class="eyebrow reveal">Open questions. I checked.</p>
+        <ol class="questions">
+<li class="reveal">
         <span class="q-num">01</span>
         <div>
           <h3>How do you trust a model you cannot assess?</h3>
           <p>In industrial time series, labels are scarce, anomalies are ill-defined and every threshold is a judgment call. I built a benchmark that ranks detectors without labels or thresholds. What I want next is the theory under it: uncertainty quantification and sequential generative models for time series.</p>
         </div>
       </li>
-      <li class="reveal">
+<li class="reveal">
         <span class="q-num">02</span>
         <div>
           <h3>How far can an agent be trusted when its signal can't?</h3>
           <p>I'm building LLM agents that tune anomaly models on their own. As AI moves from predictions to actions, an agent acting on an unreliable signal fails at scale. I want to know what can be formally verified about such systems, and what can't.</p>
         </div>
       </li>
-      <li class="reveal">
+<li class="reveal">
         <span class="q-num">03</span>
         <div>
           <h3>Can synthetic anomalies teach us to find real ones?</h3>
           <p>My benchmark distorts healthy signals on purpose to see which detectors notice. My medical imaging work generated data because real data was scarce. Both rest on the same bet: synthetic data is only as valuable as our ability to trust it.</p>
         </div>
       </li>
-    </ol>
+        </ol>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -357,6 +361,12 @@
       <p class="body reveal">I studied Aerospace Engineering at IIT Bombay, picked up a minor in AI and Data Science, and never quite came back down. Two years at American Express taught me to model events that almost never happen. At Falkonry I now build models for machines that never admit when something is wrong.</p>
       <p class="body reveal">The common thread: accuracy, stability and responsibility have to hold together, especially when labels are scarce and ground truth is missing. Next up is research-grade depth in the foundations of trustworthy AI, from uncertainty to verification of the agents we're all busy building.</p>
 
+      <figure class="loss reveal">
+        <figcaption>My career as a training curve <span class="dim">(hover the spikes)</span></figcaption>
+        <svg id="lossSvg" viewBox="0 0 640 190" role="img" aria-label="A loss curve that falls overall, with four spikes marking things I got wrong at IIT Bombay, American Express and Falkonry. Details below the chart."></svg>
+        <p class="loss-note" id="lossNote" aria-live="polite">Loss goes down. Not monotonically, which is the point.</p>
+      </figure>
+
       <div class="about-grid">
         <div class="reveal">
           <h4>Giving back</h4>
@@ -367,10 +377,15 @@
           </ul>
         </div>
         <div class="reveal">
-          <h4>Toolbox</h4>
-          <div class="chips">
-            <span>Python</span><span>PyTorch</span><span>C++</span><span>SQL</span><span>PySpark</span><span>XGBoost</span><span>scikit-learn</span><span>TensorFlow</span><span>SHAP</span><span>ONNX</span><span>Docker</span><span>AWS</span><span>GCP</span><span>LangGraph</span><span>DeepEval</span><span>Pi Harness</span><span>MATLAB</span><span>Hive</span><span>Bash</span><span>Git</span>
+          <h4>Calibration check</h4>
+          <div class="cm" role="table" aria-label="Skills confusion matrix">
+            <span></span><b>Actually good</b><b>Actually not</b>
+            <b>I say I'm good</b><p class="tp"><i>Right</i>Evaluating models without labels</p><p class="fp"><i>Overconfident</i>Guessing how long a training run takes</p>
+            <b>I say I'm not</b><p class="fn"><i>Underrated</i>Explaining hard ideas simply</p><p class="tn"><i>Right</i>Frontend design, until this site</p>
           </div>
+          <details class="tools"><summary>Full toolbox</summary><div class="chips">
+            <span>Python</span><span>PyTorch</span><span>C++</span><span>SQL</span><span>PySpark</span><span>XGBoost</span><span>scikit-learn</span><span>TensorFlow</span><span>SHAP</span><span>ONNX</span><span>Docker</span><span>AWS</span><span>GCP</span><span>LangGraph</span><span>DeepEval</span><span>Pi Harness</span><span>MATLAB</span><span>Hive</span><span>Bash</span><span>Git</span>
+          </div></details>
         </div>
       </div>
     </div>
@@ -380,8 +395,7 @@
 <!-- YOU: the site's guess about the visitor -->
 <section class="section light" id="you" aria-label="What this site infers about you">
   <div class="wrap center">
-    <p class="eyebrow reveal">One more thing</p>
-    <h2 class="headline reveal">I've been modelling you.<br><span class="grad">With honest error bars.</span></h2>
+    <p class="eyebrow reveal">One more thing: I've been modelling you, with honest error bars.</p>
     <div class="you-card reveal" aria-live="polite">
       <p class="you-guess" id="youGuess">Scroll back up and poke at something. I need data.</p>
       <div class="you-bars" id="youBars"></div>

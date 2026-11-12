@@ -13,6 +13,9 @@ Dump ideas here. One line each is fine.
 - [ ] Publish to GitHub Pages (confirm account first with `gh auth status`)
 - [ ] When publishing: if the repo is a project page, change the home link in `404.html` from `/` to `/<repo>/`
 
+- [ ] Check the loss-curve timeline (About): spikes are drafted from the "Things I got wrong" text, and the x-positions are arbitrary
+- [ ] Rewrite the "Calibration check" matrix cells (About) in my own words; the four entries are drafts
+
 ## Ideas / maybe
 
 -
