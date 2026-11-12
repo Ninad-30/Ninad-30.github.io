@@ -600,31 +600,6 @@ $('.bcard-blur').addEventListener('click', (e) => e.currentTarget.classList.togg
   $('#termClose').addEventListener('click', close);
 }
 
-/* ---------- Headlines denoise as they scroll in (scroll position = diffusion timestep) ---------- */
-if (!reduced) {
-  const heads = $$('.headline').map((el) => {
-    const nodes = [], w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-    for (let n; (n = w.nextNode());) if (n.nodeValue.trim()) nodes.push({ n, src: n.nodeValue });
-    el.setAttribute('aria-label', el.innerText.replace(/\s+/g, ' ').trim()); // screen readers get the clean text
-    const pool = nodes.map((x) => x.src).join('').replace(/[\s.,'’:;!?-]/g, '');
-    return { el, nodes, pool, total: nodes.reduce((a, x) => a + x.src.length, 0), last: -1 };
-  });
-  const keep = /[\s.,'’:;!?-]/;
-  const denoise = () => heads.forEach((h) => {
-    const q = Math.round(clamp((innerHeight * 0.95 - h.el.getBoundingClientRect().top) / (innerHeight * 0.4)) * 24);
-    if (q === h.last) return;
-    h.last = q;
-    const p = q / 24;
-    let i = 0;
-    for (const { n, src } of h.nodes) {
-      n.nodeValue = [...src].map((c) => (keep.test(c) || p * 1.5 - (i++ / h.total) * 0.5 >= 1 ? c : h.pool[(Math.random() * h.pool.length) | 0])).join('');
-    }
-  });
-  addEventListener('scroll', denoise, { passive: true });
-  addEventListener('resize', denoise);
-  denoise();
-}
-
 /* ---------- The site models the visitor: a tiny Dirichlet-multinomial guess, shown with its uncertainty ---------- */
 {
   const CATS = [
