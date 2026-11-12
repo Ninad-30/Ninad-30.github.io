@@ -342,3 +342,19 @@ kbd { font: 11px ui-monospace, "SF Mono", Menlo, monospace; border: 1px solid va
   .blurry { filter: none; }
   .statement-text span { opacity: 1; }
 }
+
+/* ---------- Visitor model ---------- */
+.you-card { max-width: 720px; margin: 0 auto; padding: clamp(24px, 4vw, 40px); background: #fff; border-radius: 28px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .06), 0 24px 60px rgba(0, 0, 0, .06); text-align: left; }
+.you-guess { font-size: clamp(19px, 2.6vw, 26px); font-weight: 600; letter-spacing: -.02em; line-height: 1.25; }
+.you-bars { margin: 24px 0 14px; display: grid; gap: 10px; }
+.you-bar { display: grid; grid-template-columns: minmax(0, 1.3fr) 2fr 44px; align-items: center; gap: 12px; font-size: 13px; color: var(--mute-dark); }
+.you-bar i { display: block; height: 8px; border-radius: 8px; background: #ececf0; overflow: hidden; }
+.you-bar i b { display: block; height: 100%; width: 0; background: var(--grad); border-radius: 8px; transition: width .9s var(--ease); }
+.you-bar.top { color: var(--ink); font-weight: 600; }
+.you-bar span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.you-meta { font-size: 14px; color: var(--mute-dark); }
+.you-ask { display: flex; align-items: center; gap: 10px; margin-top: 20px; font-size: 14px; flex-wrap: wrap; }
+.you-msg { margin-top: 16px; font-size: 15px; color: var(--mute-dark); }
+.you-link { color: var(--blue-ink); font-size: 15px; }
+.you-link:hover { text-decoration: underline; }
+@media (max-width: 640px) { .you-bar { grid-template-columns: 1fr 44px; } .you-bar i { grid-column: 1 / -1; order: 3; } }

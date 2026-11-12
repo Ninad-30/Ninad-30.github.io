@@ -377,6 +377,33 @@
   </div>
 </section>
 
+<!-- YOU: the site's guess about the visitor -->
+<section class="section light" id="you" aria-label="What this site infers about you">
+  <div class="wrap center">
+    <p class="eyebrow reveal">One more thing</p>
+    <h2 class="headline reveal">I've been modelling you.<br><span class="grad">With honest error bars.</span></h2>
+    <div class="you-card reveal" aria-live="polite">
+      <p class="you-guess" id="youGuess">Scroll back up and poke at something. I need data.</p>
+      <div class="you-bars" id="youBars"></div>
+      <p class="you-meta" id="youMeta"></p>
+      <div class="you-ask" id="youAsk" hidden>
+        <span>Am I right?</span>
+        <button class="pill pill-small" id="youYes">Yes</button>
+        <button class="pill pill-small pill-ghost" id="youNo">No</button>
+      </div>
+      <div class="you-ask" id="youPick" hidden>
+        <span>Then it was:</span>
+        <button class="pill pill-small pill-ghost" data-cat="0">Imaging</button>
+        <button class="pill pill-small pill-ghost" data-cat="1">Anomalies</button>
+        <button class="pill pill-small pill-ghost" data-cat="2">RL</button>
+      </div>
+      <p class="you-msg" id="youMsg"></p>
+      <p class="you-msg"><a class="you-link" id="youLink" href="#" hidden></a></p>
+      <p class="guide">A tiny Bayesian update over eight signals (what you opened, played with and lingered on). It runs in your browser. Nothing is stored or sent.</p>
+    </div>
+  </div>
+</section>
+
 <!-- CONTACT -->
 <section class="section dark contact" id="contact">
   <div class="wrap center">

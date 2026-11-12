@@ -599,3 +599,108 @@ $('.bcard-blur').addEventListener('click', (e) => e.currentTarget.classList.togg
   $('#termOpen').addEventListener('click', open);
   $('#termClose').addEventListener('click', close);
 }
+
+/* ---------- Headlines denoise as they scroll in (scroll position = diffusion timestep) ---------- */
+if (!reduced) {
+  const heads = $$('.headline').map((el) => {
+    const nodes = [], w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let n; (n = w.nextNode());) if (n.nodeValue.trim()) nodes.push({ n, src: n.nodeValue });
+    el.setAttribute('aria-label', el.innerText.replace(/\s+/g, ' ').trim()); // screen readers get the clean text
+    const pool = nodes.map((x) => x.src).join('').replace(/[\s.,'’:;!?-]/g, '');
+    return { el, nodes, pool, total: nodes.reduce((a, x) => a + x.src.length, 0), last: -1 };
+  });
+  const keep = /[\s.,'’:;!?-]/;
+  const denoise = () => heads.forEach((h) => {
+    const q = Math.round(clamp((innerHeight * 0.95 - h.el.getBoundingClientRect().top) / (innerHeight * 0.4)) * 24);
+    if (q === h.last) return;
+    h.last = q;
+    const p = q / 24;
+    let i = 0;
+    for (const { n, src } of h.nodes) {
+      n.nodeValue = [...src].map((c) => (keep.test(c) || p * 1.5 - (i++ / h.total) * 0.5 >= 1 ? c : h.pool[(Math.random() * h.pool.length) | 0])).join('');
+    }
+  });
+  addEventListener('scroll', denoise, { passive: true });
+  addEventListener('resize', denoise);
+  denoise();
+}
+
+/* ---------- The site models the visitor: a tiny Dirichlet-multinomial guess, shown with its uncertainty ---------- */
+{
+  const CATS = [
+    { name: 'generative models and medical imaging', short: 'Imaging', href: '#ch1' },
+    { name: 'anomaly detection and evaluation', short: 'Anomalies', href: '#ch3' },
+    { name: 'reinforcement learning and sequential decisions', short: 'RL', href: '#projects' },
+  ];
+  // dwell: seconds on screen. act: clicks / key presses. Eight signals, three categories.
+  const SIG = [
+    { sel: '#ch1', cat: 0, dwell: 1, said: 'lingered on the medical-imaging chapter' },
+    { sel: '#wave', cat: 0, said: 'sent pressure waves through the head mesh' },
+    { sel: '#ch2', cat: 1, dwell: 1, said: 'read the American Express chapter' },
+    { sel: '#rank, #rankBudget', cat: 1, said: 'moved the mailing budget' },
+    { sel: '#ch3', cat: 1, dwell: 1, said: 'spent time on anomaly detection' },
+    { sel: '#anom, #detect', cat: 1, said: 'injected or hunted for anomalies' },
+    { sel: '#bandit', cat: 2, dwell: 1, said: 'watched the bandit race' },
+    { sel: '#snake, #snakeToggle', cat: 2, said: 'took over the Snake agent' },
+  ].map((s) => ({ ...s, v: 0 }));
+  // dwell strength: 0.05 per second, capped at 1.5. act strength: 0.5 per interaction, capped at 2.
+  const strength = (s) => Math.min(s.dwell ? 1.5 : 2, s.v * (s.dwell ? 0.05 : 0.5));
+
+  const bump = (e) => SIG.forEach((s) => { if (!s.dwell && e.target.closest?.(s.sel)) s.v++; });
+  addEventListener('pointerdown', bump);
+  addEventListener('keydown', bump);
+  SIG.filter((s) => s.dwell).forEach((s) => watch($(s.sel), (on) => { s.on = on; }));
+  setInterval(() => { if (!document.hidden) SIG.forEach((s) => { if (s.dwell && s.on) s.v += 0.5; }); }, 500);
+
+  const extra = [0, 0, 0]; // belief updates from the visitor's feedback
+  const post = () => {
+    const a = [0, 1, 2].map((c) => 1 + extra[c] + SIG.filter((s) => s.cat === c).reduce((t, s) => t + strength(s), 0));
+    const z = a[0] + a[1] + a[2];
+    return a.map((x) => x / z);
+  };
+  const $g = $('#youGuess'), $bars = $('#youBars'), $meta = $('#youMeta'), $ask = $('#youAsk'), $pick = $('#youPick'), $msg = $('#youMsg'), $link = $('#youLink');
+  let answered = false, topCat = 0, topPct = 0;
+
+  const bars = (p, top) => {
+    if (!$bars.children.length) $bars.innerHTML = CATS.map(() => '<div class="you-bar"><span></span><i><b></b></i><span></span></div>').join('');
+    [...$bars.children].forEach((row, c) => {
+      row.classList.toggle('top', c === top);
+      row.children[0].textContent = CATS[c].name;
+      row.children[2].textContent = Math.round(p[c] * 100) + '%';
+      requestAnimationFrame(() => { row.querySelector('b').style.width = p[c] * 100 + '%'; });
+    });
+  };
+  const link = (c) => { $link.href = CATS[c].href; $link.textContent = `Jump to ${['the imaging chapter', 'the anomaly chapter', 'the RL projects'][c]} →`; $link.hidden = false; };
+
+  const show = () => {
+    if (answered) return;
+    const p = post(), used = SIG.filter((s) => strength(s) > 0).sort((a, b) => strength(b) - strength(a));
+    topCat = p.indexOf(Math.max(...p)); topPct = Math.round(p[topCat] * 100);
+    bars(p, used.length ? topCat : -1);
+    $msg.textContent = ''; $link.hidden = true; $pick.hidden = true;
+    if (!used.length) {
+      $g.textContent = "You haven't touched anything, so I have no honest guess. Every category sits at its prior of 33%. No data, no claim.";
+      $meta.textContent = 'Scroll back up, play with a demo or two, then come back.';
+      $ask.hidden = true;
+      return;
+    }
+    $g.textContent = `You ${used.slice(0, 2).map((s) => s.said).join(' and ')}. My bet: you care most about ${CATS[topCat].name}.`;
+    const how = topPct < 50 ? 'a weak hunch, so treat it as one' : topPct < 70 ? 'moderately sure' : 'fairly sure';
+    $meta.textContent = `${topPct}% confident from ${used.length} signal${used.length > 1 ? 's' : ''}: ${how}.`;
+    $ask.hidden = false;
+    link(topCat);
+  };
+
+  const finish = (text, c) => { answered = true; $ask.hidden = $pick.hidden = true; $msg.textContent = text; link(c); };
+  $('#youYes').addEventListener('click', () => finish(`Right, at ${topPct}%. One hit proves little. Calibration means being right about ${topPct}% of the time across many visitors, not once.`, topCat));
+  $('#youNo').addEventListener('click', () => { $ask.hidden = true; $pick.hidden = false; });
+  $$('button', $pick).forEach((b) => b.addEventListener('click', () => {
+    const c = +b.dataset.cat;
+    if (c === topCat) return finish('Ha, so I was right after all. Thanks for keeping me honest.', c);
+    extra[c] += 1.5; // belief update from feedback
+    const p = post(); bars(p, c);
+    finish(`A miss. I said ${topPct}%, so being wrong ${100 - topPct}% of the time is within budget. Updated: ${CATS[c].short} now ${Math.round(p[c] * 100)}%.`, c);
+  }));
+
+  new IntersectionObserver(([e]) => { if (e.isIntersecting) show(); }, { threshold: 0.4 }).observe($('#you'));
+}
