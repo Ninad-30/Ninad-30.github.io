@@ -7,6 +7,9 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Run `fn(visible)` whenever el enters/leaves the viewport.
 const watch = (el, fn) => new IntersectionObserver(([e]) => fn(e.isIntersecting)).observe(el);
 
+/* Night owls get a different hero line. */
+if (new Date().getHours() < 5) $('#heroLine').textContent = 'Still up? So is my training run.';
+
 /* ---------- Reveal on scroll + count-up ---------- */
 const countUp = (el) => {
   const end = +el.dataset.count, dec = +(el.dataset.dec || 0), t0 = performance.now();
@@ -215,6 +218,150 @@ initCloud().catch((e) => console.warn('3D hero unavailable:', e)); // text-only 
   if (!reduced) setInterval(() => { if (visible) { step(); draw(); } }, 33);
 }
 
+/* ---------- Head impact: toy 2D wave equation on a masked grid (the prologue demo) ---------- */
+{
+  const cv = $('#wave'), ctx = cv.getContext('2d'), label = $('#waveCount');
+  const GW = 56, GH = 42, n = GW * GH, inside = new Uint8Array(n);
+  let u = new Float32Array(n), prev = new Float32Array(n), next = new Float32Array(n), visible = false, impacts = 0, idle = 0, energy = 0;
+  for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) {
+    const dx = (x - GW / 2 + 0.5) / (GW * 0.44), dy = (y - GH / 2 + 0.5) / (GH * 0.46);
+    inside[y * GW + x] = dx * dx + dy * dy < 1; // top-down head: an ellipse
+  }
+  const hitAt = (gx, gy) => {
+    for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) {
+      const i = y * GW + x; if (!inside[i]) continue;
+      const g = 1.4 * Math.exp(-((x - gx) ** 2 + (y - gy) ** 2) / 7);
+      u[i] += g; prev[i] += g;
+    }
+    idle = 0; label.textContent = `Impacts ${++impacts}`;
+  };
+  cv.addEventListener('click', (e) => {
+    const r = cv.getBoundingClientRect();
+    hitAt(((e.clientX - r.left) / r.width) * GW, ((e.clientY - r.top) / r.height) * GH);
+  });
+  const step = () => { // u_tt = c^2 * laplacian(u), light damping, reflecting skull (Neumann boundary)
+    energy = 0;
+    for (let i = 0; i < n; i++) {
+      if (!inside[i]) continue;
+      const c = u[i], nb = (k) => (inside[k] ? u[k] : c);
+      next[i] = (2 * c - prev[i] + 0.24 * (nb(i - 1) + nb(i + 1) + nb(i - GW) + nb(i + GW) - 4 * c)) * 0.994;
+      energy += Math.abs(next[i]);
+    }
+    [prev, u, next] = [u, next, prev];
+  };
+  const draw = () => {
+    const dpr = Math.min(devicePixelRatio, 2), w = cv.clientWidth, h = cv.clientHeight;
+    if (!w) return;
+    if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    const s = w / GW;
+    for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) {
+      const i = y * GW + x; if (!inside[i]) continue;
+      const v = clamp(u[i] * 2.2, -1, 1), a = Math.abs(v);
+      ctx.fillStyle = a < 0.03 ? '#d9d9de' : v > 0 ? `rgba(255,69,58,${0.25 + 0.75 * a})` : `rgba(10,132,255,${0.25 + 0.75 * a})`;
+      // nodes shift slightly with pressure so the mesh visibly deforms
+      ctx.beginPath(); ctx.arc((x + 0.5) * s, (y + 0.5 - v * 0.35) * s, s * (0.2 + 0.22 * a), 0, 6.283); ctx.fill();
+    }
+  };
+  draw();
+  watch(cv, (v) => { visible = v; });
+  const loop = () => {
+    requestAnimationFrame(loop);
+    if (!visible || reduced) return;
+    if (++idle > 600 || (impacts === 0 && idle > 50)) hitAt(7, GH / 2); // demo impact at the forehead
+    step(); step(); draw();
+  };
+  loop();
+}
+
+/* ---------- "You're the detector": find four planted faults, then see two toy detectors disagree ---------- */
+{
+  const cv = $('#detect'), ctx = cv.getContext('2d'), out = $('#detectOut'), count = $('#detectCount'), revealBtn = $('#detectReveal');
+  const N = 520, P = 42, STRIP = 44, NAMES = ['Spike', 'Slow drift', 'Frequency change', 'Stuck sensor'], LEN = [2, 90, 42, 24];
+  const A_THR = 0.08, B_THR = 0.09, NEAR = 12;
+  let x, A, B, events, marks, revealed;
+
+  const gen = () => {
+    const order = [0, 1, 2, 3];
+    for (let i = 3; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [order[i], order[k]] = [order[k], order[i]]; }
+    events = order.map((type, slot) => { const s = 70 + slot * 120 + Math.round((Math.random() - 0.5) * 24) - (LEN[type] >> 1); return { type, s, e: s + LEN[type] }; });
+    x = []; const base = []; let ph = 0;
+    for (let t = 0; t < N; t++) {
+      const ev = events.find((e) => t >= e.s && t < e.e), type = ev ? ev.type : -1;
+      base[t] = 0.5 * Math.sin((6.283 * (t + 1)) / P);
+      ph += (6.283 / P) * (type === 2 ? 2 : 1); // doubled frequency for exactly one period, so phase re-syncs after
+      let v = 0.5 * Math.sin(ph) + (Math.random() - 0.5) * 0.06;
+      if (type === 0) v += 1.2;
+      if (type === 1) { const u = (t - ev.s) / LEN[1]; v += 0.4 * clamp(Math.min(u, 1 - u) * 3); }
+      if (type === 3) v = x[ev.s - 1] + (Math.random() - 0.5) * 0.01;
+      x[t] = v;
+    }
+    // Detector A: is the value outside the normal range? Detector B: does the slope disagree with a normal cycle?
+    A = x.map((v) => Math.max(0, Math.abs(v) - 0.62));
+    const d = x.map((v, t) => (t < 3 ? 0 : Math.abs(v - x[t - 3] - (base[t] - base[t - 3]))));
+    B = d.map((_, t) => { let s = 0; for (let k = -3; k <= 3; k++) s += d[clamp(t + k, 0, N - 1)]; return s / 7; });
+    const peak = (S, e) => Math.max(...S.slice(Math.max(0, e.s - 4), e.e + 4));
+    events.forEach((e) => { e.a = peak(A, e) > A_THR; e.b = peak(B, e) > B_THR; });
+    marks = []; revealed = false; revealBtn.disabled = true;
+    out.textContent = 'I planted four faults in this sensor signal. Click where you think they are, then reveal.';
+    draw();
+  };
+  const hit = (m, e) => m >= e.s - NEAR && m <= e.e + NEAR;
+
+  function draw() {
+    const dpr = Math.min(devicePixelRatio, 2), w = cv.clientWidth, h = cv.clientHeight;
+    if (!w) return;
+    if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    const plot = h - (revealed ? STRIP : 0), X = (t) => (t / (N - 1)) * w, Y = (v) => plot * 0.72 - v * (plot / 3.1);
+    ctx.font = '11px -apple-system, Helvetica, Arial';
+    if (revealed) for (const e of events) {
+      ctx.fillStyle = 'rgba(255,69,58,.14)'; ctx.fillRect(X(e.s - 3), 0, X(e.e + 3) - X(e.s - 3), plot);
+      ctx.fillStyle = '#ff6961'; ctx.textAlign = 'center'; ctx.fillText(NAMES[e.type], clamp((X(e.s) + X(e.e)) / 2, 50, w - 50), 16);
+    }
+    for (const m of marks) {
+      const ok = events.some((e) => hit(m, e));
+      ctx.fillStyle = !revealed ? 'rgba(41,151,255,.28)' : ok ? 'rgba(48,200,184,.4)' : 'rgba(255,159,10,.35)';
+      ctx.fillRect(X(m) - 7, 22, 14, plot - 22);
+    }
+    ctx.beginPath(); x.forEach((v, t) => (t ? ctx.lineTo(X(t), Y(v)) : ctx.moveTo(X(t), Y(v))));
+    ctx.strokeStyle = '#f5f5f7'; ctx.lineWidth = 1.5; ctx.lineJoin = 'round'; ctx.stroke();
+    if (revealed) [[A, A_THR, 'Range detector'], [B, B_THR, 'Pattern detector']].forEach(([S, thr, name], r) => {
+      const y = plot + 6 + r * 19;
+      ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.fillRect(0, y, w, 12);
+      ctx.fillStyle = '#ff453a'; S.forEach((v, t) => { if (v > thr) ctx.fillRect(X(t) - 1.5, y, 3, 12); });
+      ctx.fillStyle = '#a1a1a6'; ctx.textAlign = 'left'; ctx.fillText(name, 6, y + 10);
+    });
+    count.textContent = `Marked ${marks.length} of 4`;
+  }
+
+  cv.addEventListener('click', (e) => {
+    if (revealed) return;
+    const r = cv.getBoundingClientRect(), t = Math.round(((e.clientX - r.left) / r.width) * (N - 1));
+    const near = marks.findIndex((m) => Math.abs(m - t) < 14);
+    if (near >= 0) marks.splice(near, 1); else if (marks.length < 4) marks.push(t);
+    revealBtn.disabled = !marks.length;
+    draw();
+  });
+  revealBtn.addEventListener('click', () => {
+    revealed = true; revealBtn.disabled = true;
+    const you = events.filter((e) => marks.some((m) => hit(m, e))).length, extra = marks.filter((m) => !events.some((e) => hit(m, e))).length;
+    const a = events.filter((e) => e.a).length, b = events.filter((e) => e.b).length;
+    const both = events.filter((e) => !e.a && !e.b).map((e) => NAMES[e.type].toLowerCase());
+    out.textContent = `You caught ${you} of 4. The range detector caught ${a}, the pattern detector caught ${b}, and they disagree about which.`
+      + (both.length ? ` Neither noticed the ${both.join(' or the ')}.` : '')
+      + (extra ? ` You also marked ${extra} spot${extra > 1 ? 's' : ''} I never touched. Maybe you saw something. Without labels, nobody can say.` : '')
+      + ' There is only an answer key because I planted these faults myself. Real machines don\'t come with one, so my benchmark does exactly this: distort healthy signals on purpose, then rank detectors by who notices.';
+    draw();
+  });
+  $('#detectNew').addEventListener('click', gen);
+  addEventListener('resize', draw);
+  watch(cv, (v) => { if (v) draw(); });
+  gen();
+}
+
 /* ---------- Amex demo: random vs ranked mailing at a tiny event rate ---------- */
 {
   const cv = $('#rank'), ctx = cv.getContext('2d'), label = $('#rankCount'), pct = $('#rankPct'), slider = $('#rankBudget');
@@ -261,8 +408,8 @@ initCloud().catch((e) => console.warn('3D hero unavailable:', e)); // text-only 
 (async () => {
   const cv = $('#snake'), ctx = cv.getContext('2d'), scoreEl = $('#snakeScore'), btn = $('#snakeToggle');
   const W = 32, H = 24, B = 20, DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]]; // clockwise: R, D, L, U
-  const net = await (await fetch('assets/snake-dqn.json')).json();
-  let snake, dir, food, score, frames, best = 0, human = false, queued = null, visible = false, acc = 0, last = 0;
+  const trained = await (await fetch('assets/snake-dqn.json')).json();
+  let net = trained, snake, dir, food, score, frames, best = 0, human = false, queued = null, visible = false, acc = 0, last = 0;
 
   const hits = (x, y, body = snake) => x < 0 || y < 0 || x >= W || y >= H || body.some(([a, b]) => a === x && b === y);
   const placeFood = () => { do food = [Math.floor(Math.random() * W), Math.floor(Math.random() * H)]; while (hits(...food)); };
@@ -292,10 +439,10 @@ initCloud().catch((e) => console.warn('3D hero unavailable:', e)); // text-only 
     if (human) { if (queued !== null && (queued + 2) % 4 !== dir) dir = queued; queued = null; }
     else dir = (dir + [0, 1, 3][pick]) % 4;
     const head = [snake[0][0] + DIRS[dir][0], snake[0][1] + DIRS[dir][1]];
-    if (hits(...head) || (!human && ++frames > 100 * snake.length)) { if (!human) best = Math.max(best, score); return reset(); }
+    if (hits(...head) || (!human && ++frames > 100 * snake.length)) { if (!human && net === trained) best = Math.max(best, score); return reset(); }
     snake.unshift(head);
     if (head[0] === food[0] && head[1] === food[1]) { score++; placeFood(); } else snake.pop();
-    if (!human) best = Math.max(best, score);
+    if (!human && net === trained) best = Math.max(best, score);
   };
   const draw = () => {
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W * B, H * B);
@@ -304,7 +451,7 @@ initCloud().catch((e) => console.warn('3D hero unavailable:', e)); // text-only 
       ctx.fillStyle = i ? (human ? '#30c8b8' : '#0a84ff') : '#f5f5f7';
       ctx.beginPath(); ctx.roundRect(x * B + 1.5, y * B + 1.5, B - 3, B - 3, 5); ctx.fill();
     });
-    scoreEl.textContent = human ? `You ${score} · Network's best ${best}` : `Score ${score} · Best ${best}`;
+    scoreEl.textContent = human ? `You ${score} · Network's best ${best}` : net === trained ? `Score ${score} · Best ${best}` : `Untrained ${score} · Trained best ${best}`;
   };
 
   btn.addEventListener('click', () => {
@@ -312,6 +459,27 @@ initCloud().catch((e) => console.warn('3D hero unavailable:', e)); // text-only 
     btn.textContent = human ? 'Hand it back' : 'Take over';
     if (human) cv.focus({ preventScroll: true });
   });
+  // Easter egg: the Konami code (or `untrain` in the terminal) swaps in random weights, to show what 1,000 games bought.
+  const restoreBtn = $('#snakeRestore'), tag = $('#snakeTag');
+  const setNet = (n) => {
+    net = n; human = false; btn.textContent = 'Take over'; reset();
+    restoreBtn.hidden = n === trained;
+    tag.textContent = n === trained ? 'Live · running in your browser' : 'Untrained · random weights, zero games played';
+  };
+  const untrain = () => {
+    const rnd = (a) => a.map(() => Math.random() * 2 - 1);
+    setNet({ w1: rnd(trained.w1), b1: rnd(trained.b1), w2: rnd(trained.w2), b2: rnd(trained.b2) });
+    cv.scrollIntoView({ block: 'center' });
+  };
+  restoreBtn.addEventListener('click', () => setNet(trained));
+  addEventListener('untrain', untrain);
+  const KONAMI = 'ArrowUp ArrowUp ArrowDown ArrowDown ArrowLeft ArrowRight ArrowLeft ArrowRight b a'.split(' ');
+  let kPos = 0;
+  addEventListener('keydown', (e) => {
+    kPos = e.key === KONAMI[kPos] ? kPos + 1 : +(e.key === KONAMI[0]);
+    if (kPos === KONAMI.length) { kPos = 0; untrain(); }
+  });
+
   const KEYS = { ArrowRight: 0, d: 0, ArrowDown: 1, s: 1, ArrowLeft: 2, a: 2, ArrowUp: 3, w: 3 };
   addEventListener('keydown', (e) => {
     if (!human || !visible || !(e.key in KEYS)) return;
@@ -376,3 +544,58 @@ initCloud().catch((e) => console.warn('3D hero unavailable:', e)); // text-only 
 
 /* Touch devices have no hover: tap the blurred card to deblur. */
 $('.bcard-blur').addEventListener('click', (e) => e.currentTarget.classList.toggle('sharp'));
+
+/* ---------- Terminal easter egg: press ` ---------- */
+{
+  const term = $('#term'), outEl = $('#termOut'), input = $('#termIn');
+  const go = (id) => { close(); $(`#${id}`).scrollIntoView(); return `Scrolling to ${id}...`; };
+  const link = (url) => { window.open(url, '_blank', 'noopener'); return `Opening ${url}`; };
+  const SECTIONS = ['story', 'projects', 'lessons', 'questions', 'about', 'contact'];
+  const FILES = {
+    'questions.txt': '01  How do you trust a model you cannot assess?\n02  How far can an agent be trusted when its signal can\'t?\n03  Can synthetic anomalies teach us to find real ones?',
+    'about.txt': 'Aerospace engineer by degree. ML engineer by gradient descent.\nIIT Bombay, then American Express, now Falkonry.\nI make models earn their trust when the data falls short.',
+  };
+  const COMMANDS = {
+    help: () => 'whoami          who is this\nls [projects]   look around\ncat <file>      read questions.txt or about.txt\ncd <section>    jump to ' + SECTIONS.join(', ') + '\nopen <thing>    cv, github or linkedin\nclear, exit     tidy up, leave',
+    whoami: () => 'ninad: ML engineer at Falkonry. Trains models, then checks whether to believe them.',
+    pwd: () => '/home/ninad/portfolio',
+    ls: (a) => (a === 'projects' ? 'bandits/  snake-dqn/  point-clouds/  deblur-gan/' : a ? `ls: ${a}: no such directory` : SECTIONS.map((s) => s + '/').join('  ') + '  questions.txt  about.txt  cv.pdf'),
+    cat: (a) => FILES[a] || (a === 'cv.pdf' ? 'Binary file. Try: open cv' : a ? `cat: ${a}: no such file` : 'cat what? Try: cat questions.txt'),
+    cd: (a) => (SECTIONS.includes(a) ? go(a) : `cd: ${a || '?'}: try one of ${SECTIONS.join(', ')}`),
+    open: (a) => ({ cv: () => link('assets/Ninad_Chaphekar_CV.pdf'), github: () => link('https://github.com/Ninad-30/'), linkedin: () => link('https://www.linkedin.com/in/ninad-chaphekar-3215a7204/') }[a] || (() => 'open what? Try: open cv, open github, open linkedin'))(),
+    sudo: () => 'Permission denied. The Contact section works better than sudo.',
+    rm: () => 'Nice try. The models are backed up.',
+    python: () => 'Epoch 1/∞ ... loss still decreasing. Check back later.',
+    untrain: () => { close(); dispatchEvent(new Event('untrain')); return 'Forgetting 1,000 games of Snake...'; },
+    vim: () => 'You are now stuck in vim. Just kidding. Type exit.',
+    clear: () => { outEl.textContent = ''; return ''; },
+    exit: () => { close(); return ''; },
+  };
+  const print = (text, cls) => {
+    if (!text) return;
+    const line = document.createElement('div'); line.textContent = text; if (cls) line.className = cls;
+    outEl.append(line); outEl.scrollTop = outEl.scrollHeight;
+  };
+  const open = () => {
+    term.hidden = false;
+    if (!outEl.childElementCount) print('Welcome. Type help to look around, exit or Esc to leave.');
+    input.focus({ preventScroll: true });
+  };
+  function close() { term.hidden = true; }
+
+  $('#termForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const raw = input.value.trim(); input.value = '';
+    if (!raw) return;
+    print(`$ ${raw}`, 'cmd');
+    const [name, arg] = raw.toLowerCase().split(/\s+/);
+    print(COMMANDS[name] ? COMMANDS[name](arg) : `command not found: ${name}. Type help.`);
+  });
+  addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !term.hidden) return close();
+    if (e.key !== '`' || e.metaKey || e.ctrlKey) return;
+    e.preventDefault(); term.hidden ? open() : close(); // backtick toggles, even while typing in the terminal
+  });
+  $('#termOpen').addEventListener('click', open);
+  $('#termClose').addEventListener('click', close);
+}
