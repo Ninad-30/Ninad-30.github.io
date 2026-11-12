@@ -34,7 +34,7 @@
   <div class="hero-sticky">
     <canvas id="cloud" aria-hidden="true"></canvas>
     <div class="hero-vignette"></div>
-    <a class="skip" href="#numbers">Skip intro <span aria-hidden="true">↓</span></a>
+    <a class="skip" href="#story">Skip intro <span aria-hidden="true">↓</span></a>
 
     <div class="stage stage-title" data-stage="0">
       <p class="eyebrow">ML Engineer · Falkonry &nbsp;|&nbsp; IIT Bombay</p>
@@ -61,20 +61,15 @@
 <!-- STATEMENT: word-by-word reveal -->
 <section class="statement" id="statement" aria-label="Thesis">
   <div class="statement-sticky">
-    <p class="statement-text" id="statementText">From scarce medical images to rare credit events to machines that never flag their own failures, every model I have built has had to earn trust from data that falls short. How do you trust a model you cannot assess? That question is my job.</p>
-  </div>
-</section>
-
-<!-- NUMBERS -->
-<section class="section light" id="numbers">
-  <div class="wrap">
-    <p class="eyebrow reveal">The numbers</p>
-    <h2 class="headline reveal">Statistically significant.<br><span class="grad">All of them.</span></h2>
-    <div class="stats">
-      <div class="stat reveal"><div class="stat-num"><span data-count="9.03" data-dec="2">9.03</span><small>/10</small></div><p>GPA at IIT Bombay. Aerospace major, AI &amp; Data Science minor.</p></div>
-      <div class="stat reveal"><div class="stat-num"><small>#</small><span data-count="4">4</span></div><p>Department rank, out of 100+ students.</p></div>
-      <div class="stat reveal"><div class="stat-num"><span data-count="1484">1484</span></div><p>All India Rank, JEE Advanced. Among 150,000+ candidates.</p></div>
-      <div class="stat reveal"><div class="stat-num"><span data-count="99.74" data-dec="2">99.74</span><small>%ile</small></div><p>JEE Mains, among 1.4 million. The other 0.26% were having a great day.</p></div>
+    <div>
+      <p class="statement-text" id="statementText">From scarce medical images to rare credit events to machines that never flag their own failures, every model I have built has had to earn trust from data that falls short. How do you trust a model you cannot assess? That question is my job.</p>
+      <p class="stat-cap">Statistically significant. All of them.</p>
+      <div class="stats statement-stats" id="statStats">
+        <div class="stat"><div class="stat-num"><span data-count="9.03" data-dec="2">9.03</span><small>/10</small></div><p>GPA at IIT Bombay. Aerospace major, AI &amp; Data Science minor.</p></div>
+        <div class="stat"><div class="stat-num"><small>#</small><span data-count="4">4</span></div><p>Department rank, out of 100+ students.</p></div>
+        <div class="stat"><div class="stat-num"><span data-count="1484">1484</span></div><p>All India Rank, JEE Advanced. Among 150,000+ candidates.</p></div>
+        <div class="stat"><div class="stat-num"><span data-count="99.74" data-dec="2">99.74</span><small>%ile</small></div><p>JEE Mains, among 1.4 million. The other 0.26% were having a great day.</p></div>
+      </div>
     </div>
   </div>
 </section>
@@ -88,6 +83,7 @@
 
     
     
+    <div class="story-duo">
     <article class="card card-white card-hero reveal">
       <div class="card-copy">
         <p class="card-meta">Jan – May 2023 · R&amp;D Project · Guide: Prof. Krishnendu Haldar</p>
@@ -109,6 +105,7 @@
       <h3>Assert AI</h3>
       <p class="card-lead">Pose estimation with MediaPipe and OpenCV classifying 7+ gym activities, and YOLO on Nvidia GPUs via DeepStream for multi-stream inventory tracking. I taught a computer to count squats so I wouldn't have to.</p>
       </article>
+    </div>
   </div>
 </section>
 

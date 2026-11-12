@@ -36,7 +36,8 @@ stText.innerHTML = stText.textContent.trim().split(/\s+/).map((w) => `<span>${w}
 const words = $$('span', stText);
 
 /* ---------- Scroll state (hero stages + statement) ---------- */
-const hero = $('#hero'), stages = $$('.stage');
+const hero = $('#hero'), stages = $$('.stage'), statsEl = $('#statStats');
+let statsShown = false;
 let heroS = 0; // 0..3, which hero stage we're at (fractional)
 const progress = (el) => {
   const r = el.getBoundingClientRect();
@@ -51,6 +52,11 @@ const onScroll = () => {
   });
   const on = Math.floor(clamp(progress(stSection) * 1.25) * words.length);
   words.forEach((w, i) => w.classList.toggle('on', i < on));
+  if (!statsShown && on >= words.length) { // the numbers appear once the thesis has been read
+    statsShown = true;
+    statsEl.classList.add('in');
+    if (!reduced) $$('[data-count]', statsEl).forEach(countUp);
+  }
 };
 addEventListener('scroll', onScroll, { passive: true });
 addEventListener('resize', onScroll);

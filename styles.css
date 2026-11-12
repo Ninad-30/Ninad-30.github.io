@@ -78,9 +78,9 @@ ul { padding: 0; list-style: none; }
 .stage .eyebrow { font-size: 14px; font-weight: 500; margin-bottom: 18px; }
 
 /* ---------- Statement ---------- */
-.statement { height: 180vh; background: radial-gradient(60% 45% at 50% 50%, rgba(41, 151, 255, .13), transparent 70%) fixed, #000; }
+.statement { height: 200vh; background: radial-gradient(60% 45% at 50% 50%, rgba(41, 151, 255, .13), transparent 70%) fixed, #000; }
 .statement-sticky { position: sticky; top: 0; height: 100vh; height: 100svh; display: grid; place-items: center; padding: 0 24px; }
-.statement-text { max-width: 980px; font-size: clamp(26px, 4.6vw, 56px); font-weight: 600; letter-spacing: -.028em; line-height: 1.14; color: #f5f5f7; }
+.statement-text { max-width: 980px; font-size: clamp(22px, 3.6vw, 44px); font-weight: 600; letter-spacing: -.028em; line-height: 1.14; color: #f5f5f7; }
 .statement-text span { opacity: .14; transition: opacity .25s linear; }
 .statement-text span.on { opacity: 1; }
 
@@ -399,3 +399,16 @@ kbd { font: 11px ui-monospace, "SF Mono", Menlo, monospace; border: 1px solid va
 .tools { margin-top: 16px; font-size: 13px; color: var(--mute-dark); }
 .tools summary { cursor: pointer; margin-bottom: 10px; }
 @media (max-width: 900px) { .duo { grid-template-columns: 1fr; } }
+
+/* ---------- Statement + numbers, merged ---------- */
+.stat-cap { margin: clamp(24px, 4vh, 44px) 0 18px; font-size: 14px; font-weight: 600; color: var(--blue); letter-spacing: -.005em; }
+.statement-stats { gap: 20px 28px; opacity: 0; transform: translateY(24px); transition: opacity .9s var(--ease), transform .9s var(--ease); }
+.statement-stats.in { opacity: 1; transform: none; }
+.statement .stat-num { color: #f5f5f7; font-size: clamp(32px, 4.2vw, 52px); }
+.statement .stat p { color: #a1a1a6; font-size: 13px; margin-top: 8px; }
+@media (prefers-reduced-motion: reduce) { .statement-stats { opacity: 1; transform: none; transition: none; } }
+
+/* ---------- Story: head impact + Assert AI side by side ---------- */
+.story-duo { display: grid; grid-template-columns: 2.4fr 1fr; gap: 18px; align-items: stretch; }
+.story-duo .card { margin: 0; }
+@media (max-width: 1000px) { .story-duo { grid-template-columns: 1fr; } }
