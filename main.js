@@ -600,6 +600,31 @@ $('.bcard-blur').addEventListener('click', (e) => e.currentTarget.classList.togg
   $('#termClose').addEventListener('click', close);
 }
 
+/* ---------- Work tabs: one chapter at a time, so the page is short ---------- */
+{
+  const tabs = $$('.worktabs button'), panels = tabs.map((b) => $('#' + b.dataset.t)), work = $('#work');
+  const show = (i, jump) => {
+    panels.forEach((p, k) => { p.hidden = k !== i; });
+    tabs.forEach((b, k) => b.setAttribute('aria-selected', k === i));
+    if (jump) scrollTo({ top: work.getBoundingClientRect().top + scrollY - 48, behavior: 'instant' });
+  };
+  tabs.forEach((b, i) => b.addEventListener('click', () => show(i, true)));
+  panels.slice(0, -1).forEach((p, i) => {
+    const btn = document.createElement('button');
+    btn.className = `pill pill-small ${p.classList.contains('dark') ? 'pill-ghost-dark' : 'pill-ghost'}`;
+    btn.textContent = `Next: ${tabs[i + 1].textContent} →`;
+    btn.addEventListener('click', () => show(i + 1, true));
+    const w = document.createElement('p'); w.className = 'next'; w.append(btn);
+    $('.wrap', p).append(w);
+  });
+  document.addEventListener('click', (e) => { // nav links into a hidden chapter open it first
+    const a = e.target.closest('a[href^="#"]'), i = a ? panels.indexOf($(a.getAttribute('href'))) : -1;
+    if (i < 0 || !panels[i].hidden) return;
+    e.preventDefault(); show(i, true);
+  });
+  show(Math.max(0, panels.indexOf($(location.hash || '#story'))));
+}
+
 /* ---------- Career as a loss curve: falls overall, spikes where I was wrong ---------- */
 {
   const svg = $('#lossSvg'), note = $('#lossNote'), W = 640, H = 190, P = 16;
