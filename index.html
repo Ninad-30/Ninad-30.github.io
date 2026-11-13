@@ -6,6 +6,11 @@
 <title>Ninad Chaphekar · Machine learning that earns its trust</title>
 <meta name="description" content="Ninad Chaphekar: ML engineer at Falkonry, ex-American Express, IIT Bombay. Anomaly detection, generative models and trustworthy AI.">
 <meta name="theme-color" content="#000000">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Ninad Chaphekar · Machine learning that earns its trust">
+<meta property="og:description" content="ML engineer at Falkonry, ex-American Express, IIT Bombay. Anomaly detection, generative models and trustworthy AI.">
+<meta property="og:image" content="assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='black'/><text x='32' y='43' font-family='-apple-system,Helvetica,Arial' font-size='30' font-weight='700' text-anchor='middle' fill='white'>N</text></svg>">
 <link rel="stylesheet" href="styles.css">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
@@ -62,13 +67,13 @@
 <section class="statement" id="statement" aria-label="Thesis">
   <div class="statement-sticky">
     <div>
-      <p class="statement-text" id="statementText">From scarce medical images to rare credit events to machines that never flag their own failures, every model I have built has had to earn trust from data that falls short. How do you trust a model you cannot assess? That question is my job.</p>
+      <p class="statement-text" id="statementText">From scarce medical images to rare credit events to machines that never flag their own failures, every model I have built has had to earn trust from data that falls short.</p>
       <p class="stat-cap">Statistically significant. All of them.</p>
       <div class="stats statement-stats" id="statStats">
-        <div class="stat"><div class="stat-num"><span data-count="9.03" data-dec="2">9.03</span><small>/10</small></div><p>GPA at IIT Bombay. Aerospace major, AI &amp; Data Science minor.</p></div>
-        <div class="stat"><div class="stat-num"><small>#</small><span data-count="4">4</span></div><p>Department rank, out of 100+ students.</p></div>
-        <div class="stat"><div class="stat-num"><span data-count="1484">1484</span></div><p>All India Rank, JEE Advanced. Among 150,000+ candidates.</p></div>
-        <div class="stat"><div class="stat-num"><span data-count="99.74" data-dec="2">99.74</span><small>%ile</small></div><p>JEE Mains, among 1.4 million. The other 0.26% were having a great day.</p></div>
+        <div class="stat"><div class="stat-num"><span data-count="50">50</span><small>M+</small></div><p>Records behind the ranking system I rebuilt at American Express.</p></div>
+        <div class="stat"><div class="stat-num">5 → 2</div><p>Months of lag, cut by maturity-curve calibration at American Express.</p></div>
+        <div class="stat"><div class="stat-num"><span data-count="4">4</span></div><p>Model families my label-free evaluation is validated on, at Falkonry.</p></div>
+        <div class="stat"><div class="stat-num"><span data-count="9.03" data-dec="2">9.03</span><small>/10</small></div><p>GPA at IIT Bombay. Department rank 4 of 100+.</p></div>
       </div>
     </div>
   </div>
@@ -79,7 +84,7 @@
   <div class="wrap">
     <p class="eyebrow reveal">The thread</p>
     <h2 class="headline reveal">One problem.<br><span class="grad">Getting harder.</span></h2>
-    <p class="body lead reveal">Everywhere I've worked has handed me the same question with less to go on: how do you earn trust from data that falls short? Three chapters so far.</p>
+    <p class="body lead reveal">Everywhere I've worked has handed me the same problem with less to go on. A prologue and three chapters so far.</p>
 
     
     
@@ -97,7 +102,7 @@
           <span class="demo-count" id="waveCount">Impacts 0</span>
         </div>
         <canvas id="wave" aria-label="Top-down mesh of a head. Click to send a pressure wave through it."></canvas>
-        <p class="demo-note">Red is compression, blue is tension. Watch the wave cross and rebound off the far side. This is a toy 2D wave on about 1,500 nodes; the real model took rather longer to run.</p>
+        <p class="demo-note">Red is compression, blue is tension. Watch the wave cross and rebound off the far side. This is a toy 2D wave on about 1,500 nodes.</p>
       </div>
     </article>
       <article class="card card-white card-slim reveal">
@@ -126,10 +131,23 @@
       <article class="rcard reveal">
         <p class="tag">Generative models</p>
         <h3>Poisson Flow Generative Models (PFGM++)</h3>
-        <p>Trained PFGM++ for high-fidelity medical images and compared against diffusion on BloodMNIST: faster sampling and a <b>4%+ better FID</b>. Physics-inspired generation, minus the waiting.</p>
+        <p>Trained PFGM++ for high-fidelity medical images and compared against diffusion on BloodMNIST: faster sampling and a <b>4%+ better FID</b>.</p>
         <p class="guide">Guide: Prof. Sunita Sarawagi</p>
         <a class="link" href="https://github.com/Ninad-30/PFGM_for_medical_images" target="_blank" rel="noopener">View code</a>
       </article>
+    </div>
+    <div class="demo demo-wide demo-narrow reveal">
+      <div class="demo-head">
+        <span class="demo-title">Spot the generated cells.</span>
+        <span class="demo-count" id="fakeCount">Marked 0 of 6</span>
+      </div>
+      <canvas id="fake" aria-label="Twelve blood cells. Six come from a generator. Click the ones you think are generated."></canvas>
+      <div class="demo-controls">
+        <button class="pill pill-small" id="fakeReveal" disabled>Reveal</button>
+        <button class="pill pill-small pill-ghost-dark" id="fakeNew">New batch</button>
+      </div>
+      <p class="demo-note demo-out" id="fakeOut" aria-live="polite"></p>
+      <p class="demo-note">A toy drawn in canvas, not output from my diffusion models. The failure it shows is real: a generator that covers only a sliver of the data.</p>
     </div>
     <p class="takeaway reveal">What it taught me: synthetic data is only as valuable as our ability to trust it.</p>
   </div>
@@ -147,7 +165,7 @@
       <p class="card-lead">Rare events, enormous data, and models that had to explain themselves to risk managers.</p>
       <div class="tiles">
         <div class="tile"><div class="tile-num"><span data-count="50">50</span>M+</div><p>records behind a rank-ordering system rebuilt from a static XGBoost classifier</p></div>
-        <div class="tile"><div class="tile-num"><span data-count="0.06" data-dec="2">0.06</span>%</div><p>event rate, with ranking quality sustained. Needle, meet haystack.</p></div>
+        <div class="tile"><div class="tile-num"><span data-count="0.06" data-dec="2">0.06</span>%</div><p>event rate, with ranking quality sustained</p></div>
         <div class="tile"><div class="tile-num">5 → 2</div><p>months of lag, cut by maturity-curve calibration, lifting segment accuracy up to 50%</p></div>
         <div class="tile"><div class="tile-num"><span data-count="20">20</span>+</div><p>teammates on the auto-retraining platform I shipped, running 4+ production models monthly</p></div>
       </div>
@@ -183,7 +201,7 @@
   <div class="wrap">
     <p class="ch-num reveal">Chapter 03 · Falkonry · 2026 – now</p>
     <h2 class="headline ch-head reveal">No labels at all.</h2>
-    <p class="ch-q reveal">Machines never flag their own failures. How do you trust a model you cannot assess?</p>
+    <p class="ch-q reveal">Machines never flag their own failures. So who checks the detector?</p>
     <article class="card card-dark card-hero reveal">
       <div class="card-copy">
         <p class="card-meta">Aug 2026 – Present · Machine Learning Engineer</p>
@@ -198,10 +216,18 @@
       <div class="demo">
         <div class="demo-head">
           <span class="demo-title">Go on, break it.</span>
-          <span class="demo-count" id="anomCount">Injected 0 · Caught 0</span>
+          <span class="demo-count" id="benchCount"></span>
         </div>
-        <canvas id="anom" role="button" tabindex="0" aria-label="Live signal. Click to inject an anomaly."></canvas>
-        <p class="demo-note">Click the signal to inject an anomaly. This toy uses a z-score. The real one doesn't need a threshold. Don't tell it.</p>
+        <canvas id="bench" aria-label="A healthy sensor signal with injected faults, and three detectors' scores underneath."></canvas>
+        <div class="demo-controls demo-controls-tight" id="benchBtns">
+          <button class="pill pill-small pill-ghost-dark" data-fault="0">+ Spike</button>
+          <button class="pill pill-small pill-ghost-dark" data-fault="1">+ Drift</button>
+          <button class="pill pill-small pill-ghost-dark" data-fault="2">+ Frequency</button>
+          <button class="pill pill-small pill-ghost-dark" data-fault="3">+ Stuck</button>
+          <button class="pill pill-small pill-ghost-dark" id="benchClear">Clear</button>
+        </div>
+        <ol class="lb" id="benchBoard" aria-live="polite"></ol>
+        <p class="demo-note">No real labels anywhere: the only ground truth is the fault you inject. Each detector is scored by AUC, so nobody picks a threshold. Change the mix of faults and the ranking flips, which is why the real benchmark uses 7+ distortions. These three detectors are toys.</p>
       </div>
     </article>
 
@@ -233,7 +259,7 @@
         <div>
           <p class="tag">Reinforcement learning</p>
           <h3>Bandits, a snake, and a transformer</h3>
-          <p>UCB, KL-UCB and Thompson Sampling with sub-linear regret. A Deep Q-Network that plays Snake better than I do. A reproduction of Prompt Decision Transformer that surfaced a context-length limitation.</p>
+          <p>UCB, KL-UCB and Thompson Sampling with sub-linear regret. A Deep Q-Network that plays Snake. A reproduction of Prompt Decision Transformer that surfaced a context-length limitation.</p>
           <p class="guide">Guide: Prof. Shivaram Kalyanakrishnan</p>
           <p class="links"><a class="link" href="https://github.com/Ninad-30/Bernoulli-Bandits" target="_blank" rel="noopener">Bandits</a><a class="link" href="https://github.com/Ninad-30/DeepQNet_for_SnakeGame" target="_blank" rel="noopener">Snake DQN</a></p>
         </div>
@@ -316,7 +342,7 @@
         </div>
       </div>
       <div id="questions">
-        <p class="eyebrow reveal">Open questions. I checked.</p>
+        <p class="eyebrow reveal">Open questions</p>
         <ol class="questions">
 <li class="reveal">
         <span class="q-num">01</span>
@@ -336,7 +362,7 @@
         <span class="q-num">03</span>
         <div>
           <h3>Can synthetic anomalies teach us to find real ones?</h3>
-          <p>My benchmark distorts healthy signals on purpose to see which detectors notice. My medical imaging work generated data because real data was scarce. Both rest on the same bet: synthetic data is only as valuable as our ability to trust it.</p>
+          <p>My benchmark distorts healthy signals on purpose to see which detectors notice. My medical imaging work generated data because real data was scarce. Both rest on the same bet: that what a model learns from data I made up carries over to data I did not.</p>
         </div>
       </li>
         </ol>
@@ -357,6 +383,7 @@
       <h2 class="headline headline-sm reveal">Aerospace engineer by degree.<br><span class="grad">ML engineer by gradient descent.</span></h2>
       <p class="body reveal">I studied Aerospace Engineering at IIT Bombay, picked up a minor in AI and Data Science, and never quite came back down. Two years at American Express taught me to model events that almost never happen. At Falkonry I now build models for machines that never admit when something is wrong.</p>
       <p class="body reveal">The common thread: accuracy, stability and responsibility have to hold together, especially when labels are scarce and ground truth is missing. Next up is research-grade depth in the foundations of trustworthy AI, from uncertainty to verification of the agents we're all busy building.</p>
+      <p class="guide reveal">IIT Bombay: 9.03/10, department rank 4 of 100+. JEE Advanced All India Rank 1484, JEE Mains 99.74 percentile.</p>
 
       <figure class="loss reveal">
         <figcaption>My career as a training curve <span class="dim">(hover the spikes)</span></figcaption>
@@ -410,7 +437,7 @@
       </div>
       <p class="you-msg" id="youMsg"></p>
       <p class="you-msg"><a class="you-link" id="youLink" href="#" hidden></a></p>
-      <p class="guide">A tiny Bayesian update over eight signals (what you opened, played with and lingered on). It runs in your browser. Nothing is stored or sent.</p>
+      <p class="guide">A tiny Bayesian update over nine signals (what you opened, played with and lingered on). It runs in your browser. Nothing is stored or sent.</p>
     </div>
   </div>
 </section>

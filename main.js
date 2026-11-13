@@ -35,9 +35,22 @@ const stText = $('#statementText'), stSection = $('#statement');
 stText.innerHTML = stText.textContent.trim().split(/\s+/).map((w) => `<span>${w}</span>`).join(' ');
 const words = $$('span', stText);
 
-/* ---------- Scroll state (hero stages + statement) ---------- */
-const hero = $('#hero'), stages = $$('.stage'), statsEl = $('#statStats');
-let statsShown = false;
+/* The thesis plays once on a timer when it comes on screen, then the numbers appear. */
+const statsEl = $('#statStats');
+new IntersectionObserver(([e], o) => {
+  if (!e.isIntersecting) return;
+  o.disconnect();
+  let i = reduced ? words.length : 0;
+  const id = setInterval(() => {
+    if (i < words.length) return words[i++].classList.add('on');
+    clearInterval(id);
+    statsEl.classList.add('in');
+    if (!reduced) $$('[data-count]', statsEl).forEach(countUp);
+  }, 55);
+}, { threshold: 0.35 }).observe(stSection);
+
+/* ---------- Scroll state (hero stages) ---------- */
+const hero = $('#hero'), stages = $$('.stage');
 let heroS = 0; // 0..3, which hero stage we're at (fractional)
 const progress = (el) => {
   const r = el.getBoundingClientRect();
@@ -50,13 +63,6 @@ const onScroll = () => {
     el.style.opacity = o;
     el.style.transform = `translateY(${k === 0 ? `calc(-50% - ${heroS * 60}px)` : `${(1 - o) * 24}px`})`;
   });
-  const on = Math.floor(clamp(progress(stSection) * 1.7) * words.length);
-  words.forEach((w, i) => w.classList.toggle('on', i < on));
-  if (!statsShown && on >= words.length) { // the numbers appear once the thesis has been read
-    statsShown = true;
-    statsEl.classList.add('in');
-    if (!reduced) $$('[data-count]', statsEl).forEach(countUp);
-  }
 };
 addEventListener('scroll', onScroll, { passive: true });
 addEventListener('resize', onScroll);
@@ -174,54 +180,162 @@ async function initCloud() {
 }
 initCloud().catch((e) => console.warn('3D hero unavailable:', e)); // text-only hero still works
 
-/* ---------- Anomaly demo (2D canvas) ---------- */
+/* ---------- Shared by both Falkonry demos: a periodic sensor signal with planted faults, and three toy detectors ---------- */
+const FAULTS = ['Spike', 'Slow drift', 'Frequency change', 'Stuck sensor'], FLEN = [2, 90, 42, 24], PERIOD = 42;
+const sensorNoise = (n) => Array.from({ length: n }, () => (Math.random() - 0.5) * 0.06);
+// events: non-overlapping [{ type, s, e }] with s >= 1. Returns the faulty signal and the healthy cycle it should follow.
+const synth = (n, events, noise) => {
+  const x = [], base = []; let ph = 0;
+  for (let t = 0; t < n; t++) {
+    const ev = events.find((e) => t >= e.s && t < e.e), type = ev ? ev.type : -1;
+    base[t] = 0.5 * Math.sin((6.283 * (t + 1)) / PERIOD);
+    ph += (6.283 / PERIOD) * (type === 2 ? 2 : 1); // doubled frequency for exactly one period, so phase re-syncs after
+    let v = 0.5 * Math.sin(ph) + noise[t];
+    if (type === 0) v += 1.2;
+    if (type === 1) { const u = (t - ev.s) / FLEN[1]; v += 0.4 * clamp(Math.min(u, 1 - u) * 3); }
+    if (type === 3) v = x[ev.s - 1] + noise[t] / 6;
+    x[t] = v;
+  }
+  return { x, base };
+};
+const boxcar = (d, r) => d.map((_, t) => { let s = 0; for (let k = -r; k <= r; k++) s += d[clamp(t + k, 0, d.length - 1)]; return s / (2 * r + 1); });
+const HALF = PERIOD >> 1;
+const DETECTORS = [
+  ['Range', (x) => x.map((v) => Math.max(0, Math.abs(v) - 0.62))], // is the value outside the normal band?
+  ['Shape', (x, base) => boxcar(x.map((v, t) => (t < 3 ? 0 : Math.abs(v - x[t - 3] - (base[t] - base[t - 3])))), 3)], // does the slope disagree with a normal cycle?
+  ['Average', (x) => boxcar(x, HALF).map((v, t) => (t < HALF || t >= x.length - HALF ? 0 : Math.abs(v)))], // has the one-cycle mean moved off zero?
+];
+const fitCanvas = (cv, ctx) => { // size the backing store to the CSS box; returns [w, h] in CSS px
+  const dpr = Math.min(devicePixelRatio, 2), w = cv.clientWidth, h = cv.clientHeight;
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  return [w, h];
+};
+
+/* ---------- Falkonry demo: rank detectors with no labels and no threshold ---------- */
+// The visitor injects faults; the injected spans are the only "ground truth"; each detector gets an AUC.
+const auc = (S, pos) => {
+  const p = S.filter((_, t) => pos[t]), q = S.filter((_, t) => !pos[t]);
+  let win = 0;
+  for (const a of p) for (const b of q) win += a > b ? 1 : a === b ? 0.5 : 0;
+  return win / (p.length * q.length);
+};
 {
-  const cv = $('#anom'), ctx = cv.getContext('2d'), label = $('#anomCount');
-  const LEN = 260, WIN = 50, vals = [], flags = [];
-  let t = 0, spike = 0, dir = 1, cooldown = 0, injected = 0, caught = 0, idle = 0, visible = false;
+  const cv = $('#bench'), ctx = cv.getContext('2d'), board = $('#benchBoard'), label = $('#benchCount');
+  const N = 400, ROW = 19, noise = sensorNoise(N);
+  let events = [], x, rows;
 
-  const inject = () => { spike = 5; dir = Math.random() < 0.5 ? -1 : 1; injected++; idle = 0; };
-  cv.addEventListener('click', inject);
-  cv.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); inject(); } });
-
-  const step = () => {
-    t++;
-    let v = 0.5 * Math.sin(t * 0.07) + 0.28 * Math.sin(t * 0.023) + (Math.random() - 0.5) * 0.14;
-    if (spike > 0) { v += dir * 1.5; spike--; }
-    // Rolling z-score on first differences.
-    let flag = false;
-    if (vals.length > WIN) {
-      const d = []; for (let i = vals.length - WIN; i < vals.length; i++) d.push(vals[i] - vals[i - 1]);
-      const m = d.reduce((a, b) => a + b) / WIN, sd = Math.sqrt(d.reduce((a, b) => a + (b - m) ** 2, 0) / WIN);
-      if (cooldown-- <= 0 && Math.abs(v - vals.at(-1) - m) / sd > 4) { flag = true; caught++; cooldown = 25; }
+  const update = () => {
+    const sig = synth(N, events, noise), pos = sig.x.map((_, t) => events.some((e) => t >= e.s && t < e.e));
+    x = sig.x;
+    rows = DETECTORS.map(([name, fn]) => { const S = fn(x, sig.base); return { name, S, auc: auc(S, pos) }; });
+    label.textContent = `Faults ${events.length} · Labels 0`;
+    board.innerHTML = events.length
+      ? [...rows].sort((a, b) => b.auc - a.auc).map((r) => `<li><span>${r.name}</span><i><b style="width:${r.auc * 100}%"></b></i><span>${r.auc.toFixed(2)}</span></li>`).join('')
+      : '<li class="lb-empty">Inject a fault to start the ranking.</li>';
+    draw();
+  };
+  const add = (type) => {
+    for (let tries = 0; tries < 60; tries++) { // random spot that keeps clear of the edges and of other faults
+      const s = HALF + 4 + Math.floor(Math.random() * (N - FLEN[type] - 2 * HALF - 8)), e = s + FLEN[type];
+      if (events.every((o) => e + 8 < o.s || s > o.e + 8)) { events.push({ type, s, e }); return update(); }
     }
-    vals.push(v); flags.push(flag);
-    if (vals.length > LEN) { vals.shift(); flags.shift(); }
-    if (++idle > 240) inject(); // keep it alive if nobody clicks
-    label.textContent = `Injected ${injected} · Caught ${caught}`;
+    label.textContent = 'No room left. Clear it.';
   };
-
-  const draw = () => {
-    const dpr = Math.min(devicePixelRatio, 2), w = cv.clientWidth, h = cv.clientHeight;
-    if (cv.width !== w * dpr) { cv.width = w * dpr; cv.height = h * dpr; }
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, w, h);
-    const X = (i) => (i / (LEN - 1)) * w, Y = (v) => h / 2 - v * (h / 5.2);
-    flags.forEach((f, i) => {
-      if (!f) return;
-      ctx.fillStyle = 'rgba(255,69,58,.16)'; ctx.fillRect(X(i) - 9, 0, 18, h);
-      ctx.fillStyle = '#ff453a'; ctx.beginPath(); ctx.arc(X(i), Y(vals[i]), 4, 0, 6.283); ctx.fill();
+  function draw() {
+    const [w, h] = fitCanvas(cv, ctx);
+    if (!w) return;
+    const plot = h - ROW * rows.length - 4, X = (t) => (t / (N - 1)) * w, Y = (v) => plot * 0.72 - v * (plot / 3.1);
+    ctx.fillStyle = 'rgba(255,69,58,.16)';
+    for (const e of events) ctx.fillRect(X(e.s - 2), 0, X(e.e + 2) - X(e.s - 2), plot);
+    ctx.beginPath(); x.forEach((v, t) => (t ? ctx.lineTo(X(t), Y(v)) : ctx.moveTo(X(t), Y(v))));
+    ctx.strokeStyle = '#f5f5f7'; ctx.lineWidth = 1.5; ctx.lineJoin = 'round'; ctx.stroke();
+    ctx.font = '11px -apple-system, Helvetica, Arial';
+    rows.forEach((r, k) => { // one heat strip per detector, each scaled to its own maximum
+      const y = plot + 4 + k * ROW, max = Math.max(...r.S) || 1;
+      ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.fillRect(0, y, w, 13);
+      r.S.forEach((v, t) => { if (v > 0) { ctx.fillStyle = `rgba(255,69,58,${v / max})`; ctx.fillRect(X(t) - 1, y, w / N + 1, 13); } });
+      ctx.fillStyle = '#d1d1d6'; ctx.fillText(r.name, 6, y + 10);
     });
-    ctx.beginPath();
-    vals.forEach((v, i) => (i ? ctx.lineTo(X(i), Y(v)) : ctx.moveTo(X(i), Y(v))));
-    ctx.strokeStyle = '#f5f5f7'; ctx.lineWidth = 1.6; ctx.lineJoin = 'round'; ctx.stroke();
-  };
+  }
+  $$('[data-fault]').forEach((b) => b.addEventListener('click', () => add(+b.dataset.fault)));
+  $('#benchClear').addEventListener('click', () => { events = []; update(); });
+  addEventListener('resize', draw);
+  watch(cv, (v) => { if (v) draw(); });
+  add(0); add(1);
+}
 
-  for (let i = 0; i < LEN; i++) step();
-  injected = caught = idle = 0;
-  draw();
-  watch(cv, (v) => { visible = v; });
-  if (!reduced) setInterval(() => { if (visible) { step(); draw(); } }, 33);
+/* ---------- Chapter 1: spot the generated cells. Each fake passes alone; only the set gives them away. ---------- */
+{
+  const cv = $('#fake'), ctx = cv.getContext('2d'), out = $('#fakeOut'), count = $('#fakeCount'), revealBtn = $('#fakeReveal');
+  const N = 12, FAKES = 6, STRIP = 46, R_LO = 0.2, R_HI = 0.42, rnd = (a, b) => a + Math.random() * (b - a);
+  let cells, revealed;
+
+  const gen = () => {
+    cells = Array.from({ length: N }, (_, i) => {
+      // real cells span the whole range; the "generator" only ever produces something close to the average cell
+      const fake = i < FAKES, pick = (lo, hi, mid, w) => (fake ? mid + rnd(-w, w) : rnd(lo, hi));
+      return { fake, on: false, r: pick(0.22, 0.4, 0.31, 0.008), ecc: pick(0.78, 1, 0.92, 0.01), pal: pick(0.2, 0.6, 0.42, 0.02), hue: pick(338, 362, 351, 1.5), rot: rnd(0, 3.14), dx: rnd(-0.06, 0.06), dy: rnd(-0.06, 0.06) };
+    });
+    for (let i = N - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [cells[i], cells[k]] = [cells[k], cells[i]]; }
+    revealed = false; revealBtn.disabled = true;
+    out.textContent = 'Six of these twelve cells came from a generator. Click the ones you think are generated, then reveal.';
+    draw();
+  };
+  const cols = () => (cv.clientWidth < 520 ? 4 : 6);
+
+  function draw() {
+    const c = cols(), s = cv.clientWidth / c, top = s * (N / c);
+    if (!s) return;
+    cv.style.height = `${top + (revealed ? STRIP : 0)}px`;
+    const [w] = fitCanvas(cv, ctx);
+    ctx.font = '11px -apple-system, Helvetica, Arial';
+    cells.forEach((cell, i) => {
+      const x0 = (i % c) * s, y0 = Math.floor(i / c) * s, g0 = 4;
+      ctx.fillStyle = '#f3e3df'; ctx.beginPath(); ctx.roundRect(x0 + g0, y0 + g0, s - 2 * g0, s - 2 * g0, 10); ctx.fill();
+      ctx.save();
+      ctx.translate(x0 + s / 2 + cell.dx * s, y0 + s / 2 + cell.dy * s); ctx.rotate(cell.rot); ctx.scale(1, cell.ecc);
+      const R = cell.r * s, g = ctx.createRadialGradient(0, 0, 0, 0, 0, R), hsl = (sat, l) => `hsl(${cell.hue % 360} ${sat}% ${l}%)`;
+      g.addColorStop(0, hsl(45, 86)); g.addColorStop(cell.pal, hsl(50, 76)); g.addColorStop(Math.min(0.94, cell.pal + 0.3), hsl(58, 62)); g.addColorStop(1, hsl(55, 52));
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, R, 0, 6.283); ctx.fill();
+      ctx.restore();
+      const ring = !revealed ? (cell.on ? '#2997ff' : null) : cell.fake ? (cell.on ? '#30c8b8' : '#ff453a') : cell.on ? '#ff9f0a' : null;
+      if (ring) { ctx.strokeStyle = ring; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(x0 + g0, y0 + g0, s - 2 * g0, s - 2 * g0, 10); ctx.stroke(); }
+      if (revealed && cell.fake) { ctx.fillStyle = '#b3261e'; ctx.textAlign = 'center'; ctx.fillText('generated', x0 + s / 2, y0 + s - 10); }
+    });
+    if (revealed) { // every cell's size on one axis: real ones spread out, generated ones pile up
+      const x0 = 70, x1 = w - 12, y = top + 14;
+      ctx.fillStyle = '#a1a1a6'; ctx.textAlign = 'left'; ctx.fillText('Cell size', 6, y + 14);
+      ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.fillRect(x0, y + 8, x1 - x0, 2);
+      for (const cell of [...cells].sort((a, b) => a.fake - b.fake)) {
+        ctx.fillStyle = cell.fake ? 'rgba(255,69,58,.75)' : '#f5f5f7';
+        ctx.fillRect(x0 + ((cell.r - R_LO) / (R_HI - R_LO)) * (x1 - x0) - 1.5, y, 3, 18);
+      }
+    }
+    count.textContent = `Marked ${cells.filter((x) => x.on).length} of ${FAKES}`;
+  }
+
+  cv.addEventListener('click', (e) => {
+    if (revealed) return;
+    const r = cv.getBoundingClientRect(), c = cols(), s = r.width / c;
+    const cell = cells[Math.floor((e.clientY - r.top) / s) * c + Math.floor((e.clientX - r.left) / s)];
+    if (!cell || (!cell.on && cells.filter((x) => x.on).length >= FAKES)) return;
+    cell.on = !cell.on;
+    revealBtn.disabled = !cells.some((x) => x.on);
+    draw();
+  });
+  revealBtn.addEventListener('click', () => {
+    revealed = true; revealBtn.disabled = true;
+    const hit = cells.filter((x) => x.on && x.fake).length, wrong = cells.filter((x) => x.on && !x.fake).length;
+    out.textContent = `You caught ${hit} of ${FAKES}` + (wrong ? ` and flagged ${wrong} real one${wrong > 1 ? 's' : ''}` : '')
+      + '. Each generated cell passes on its own. The tell is in the set: on the size axis, the real cells (white) spread out, while the generated ones (red) are nearly the same cell six times. Judging samples one at a time, by eye, misses exactly this.';
+    draw();
+  });
+  $('#fakeNew').addEventListener('click', gen);
+  addEventListener('resize', draw);
+  watch(cv, (v) => { if (v) draw(); });
+  gen();
 }
 
 /* ---------- Head impact: toy 2D wave equation on a masked grid (the prologue demo) ---------- */
@@ -284,7 +398,7 @@ initCloud().catch((e) => console.warn('3D hero unavailable:', e)); // text-only 
 /* ---------- "You're the detector": find four planted faults, then see two toy detectors disagree ---------- */
 {
   const cv = $('#detect'), ctx = cv.getContext('2d'), out = $('#detectOut'), count = $('#detectCount'), revealBtn = $('#detectReveal');
-  const N = 520, P = 42, STRIP = 44, NAMES = ['Spike', 'Slow drift', 'Frequency change', 'Stuck sensor'], LEN = [2, 90, 42, 24];
+  const N = 520, STRIP = 44, NAMES = FAULTS, LEN = FLEN;
   const A_THR = 0.08, B_THR = 0.09, NEAR = 12;
   let x, A, B, events, marks, revealed;
 
@@ -292,21 +406,8 @@ initCloud().catch((e) => console.warn('3D hero unavailable:', e)); // text-only 
     const order = [0, 1, 2, 3];
     for (let i = 3; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [order[i], order[k]] = [order[k], order[i]]; }
     events = order.map((type, slot) => { const s = 70 + slot * 120 + Math.round((Math.random() - 0.5) * 24) - (LEN[type] >> 1); return { type, s, e: s + LEN[type] }; });
-    x = []; const base = []; let ph = 0;
-    for (let t = 0; t < N; t++) {
-      const ev = events.find((e) => t >= e.s && t < e.e), type = ev ? ev.type : -1;
-      base[t] = 0.5 * Math.sin((6.283 * (t + 1)) / P);
-      ph += (6.283 / P) * (type === 2 ? 2 : 1); // doubled frequency for exactly one period, so phase re-syncs after
-      let v = 0.5 * Math.sin(ph) + (Math.random() - 0.5) * 0.06;
-      if (type === 0) v += 1.2;
-      if (type === 1) { const u = (t - ev.s) / LEN[1]; v += 0.4 * clamp(Math.min(u, 1 - u) * 3); }
-      if (type === 3) v = x[ev.s - 1] + (Math.random() - 0.5) * 0.01;
-      x[t] = v;
-    }
-    // Detector A: is the value outside the normal range? Detector B: does the slope disagree with a normal cycle?
-    A = x.map((v) => Math.max(0, Math.abs(v) - 0.62));
-    const d = x.map((v, t) => (t < 3 ? 0 : Math.abs(v - x[t - 3] - (base[t] - base[t - 3]))));
-    B = d.map((_, t) => { let s = 0; for (let k = -3; k <= 3; k++) s += d[clamp(t + k, 0, N - 1)]; return s / 7; });
+    const sig = synth(N, events, sensorNoise(N));
+    x = sig.x; A = DETECTORS[0][1](x); B = DETECTORS[1][1](x, sig.base);
     const peak = (S, e) => Math.max(...S.slice(Math.max(0, e.s - 4), e.e + 4));
     events.forEach((e) => { e.a = peak(A, e) > A_THR; e.b = peak(B, e) > B_THR; });
     marks = []; revealed = false; revealBtn.disabled = true;
@@ -334,7 +435,7 @@ initCloud().catch((e) => console.warn('3D hero unavailable:', e)); // text-only 
     }
     ctx.beginPath(); x.forEach((v, t) => (t ? ctx.lineTo(X(t), Y(v)) : ctx.moveTo(X(t), Y(v))));
     ctx.strokeStyle = '#f5f5f7'; ctx.lineWidth = 1.5; ctx.lineJoin = 'round'; ctx.stroke();
-    if (revealed) [[A, A_THR, 'Range detector'], [B, B_THR, 'Pattern detector']].forEach(([S, thr, name], r) => {
+    if (revealed) [[A, A_THR, 'Range detector'], [B, B_THR, 'Shape detector']].forEach(([S, thr, name], r) => {
       const y = plot + 6 + r * 19;
       ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.fillRect(0, y, w, 12);
       ctx.fillStyle = '#ff453a'; S.forEach((v, t) => { if (v > thr) ctx.fillRect(X(t) - 1.5, y, 3, 12); });
@@ -356,7 +457,7 @@ initCloud().catch((e) => console.warn('3D hero unavailable:', e)); // text-only 
     const you = events.filter((e) => marks.some((m) => hit(m, e))).length, extra = marks.filter((m) => !events.some((e) => hit(m, e))).length;
     const a = events.filter((e) => e.a).length, b = events.filter((e) => e.b).length;
     const both = events.filter((e) => !e.a && !e.b).map((e) => NAMES[e.type].toLowerCase());
-    out.textContent = `You caught ${you} of 4. The range detector caught ${a}, the pattern detector caught ${b}, and they disagree about which.`
+    out.textContent = `You caught ${you} of 4. The range detector caught ${a}, the shape detector caught ${b}, and they disagree about which.`
       + (both.length ? ` Neither noticed the ${both.join(' or the ')}.` : '')
       + (extra ? ` You also marked ${extra} spot${extra > 1 ? 's' : ''} I never touched. Maybe you saw something. Without labels, nobody can say.` : '')
       + ' There is only an answer key because I planted these faults myself. Real machines don\'t come with one, so my benchmark does exactly this: distort healthy signals on purpose, then rank detectors by who notices.';
@@ -638,14 +739,15 @@ $('.bcard-blur').addEventListener('click', (e) => e.currentTarget.classList.togg
     { name: 'anomaly detection and evaluation', short: 'Anomalies', href: '#ch3' },
     { name: 'reinforcement learning and sequential decisions', short: 'RL', href: '#projects' },
   ];
-  // dwell: seconds on screen. act: clicks / key presses. Eight signals, three categories.
+  // dwell: seconds on screen. act: clicks / key presses. Nine signals, three categories.
   const SIG = [
     { sel: '#ch1', cat: 0, dwell: 1, said: 'lingered on the medical-imaging chapter' },
     { sel: '#wave', cat: 0, said: 'sent pressure waves through the head mesh' },
+    { sel: '#fake', cat: 0, said: 'hunted for generated cells' },
     { sel: '#ch2', cat: 1, dwell: 1, said: 'read the American Express chapter' },
     { sel: '#rank, #rankBudget', cat: 1, said: 'moved the mailing budget' },
     { sel: '#ch3', cat: 1, dwell: 1, said: 'spent time on anomaly detection' },
-    { sel: '#anom, #detect', cat: 1, said: 'injected or hunted for anomalies' },
+    { sel: '#bench, #benchBtns, #detect', cat: 1, said: 'injected or hunted for anomalies' },
     { sel: '#bandit', cat: 2, dwell: 1, said: 'watched the bandit race' },
     { sel: '#snake, #snakeToggle', cat: 2, said: 'took over the Snake agent' },
   ].map((s) => ({ ...s, v: 0 }));

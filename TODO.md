@@ -16,6 +16,11 @@ Dump ideas here. One line each is fine.
 - [ ] Check the loss-curve timeline (About): spikes are drafted from the "Things I got wrong" text, and the x-positions are arbitrary
 - [ ] Rewrite the "Calibration check" matrix cells (About) in my own words; the four entries are drafts
 
+- [ ] After publishing: make `og:image` an absolute URL and add `og:url` (link previews ignore relative paths)
+- [ ] Add an email link to Contact (LinkedIn is the only route today)
+- [ ] Check the new headline numbers and the reworded lines (story lead, chapter 3 question, open question 03); they are drafts
+- [ ] Spot-the-generated-cells (Chapter 1) is a canvas toy; swap in real vs generated BloodMNIST samples if I have them
+
 ## Ideas / maybe
 
 -
