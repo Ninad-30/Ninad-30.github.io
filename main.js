@@ -51,13 +51,13 @@ new IntersectionObserver(([e], o) => {
 
 /* ---------- Scroll state (hero stages) ---------- */
 const hero = $('#hero'), stages = $$('.stage');
-let heroS = 0; // 0..3, which hero stage we're at (fractional)
+let heroS = 0; // 0..2, which hero stage we're at (fractional)
 const progress = (el) => {
   const r = el.getBoundingClientRect();
-  return clamp(-r.top / (r.height - innerHeight));
+  return clamp(-r.top / (r.height - innerHeight) || 0); // 0/0 in a zero-height viewport
 };
 const onScroll = () => {
-  heroS = Math.min(3, progress(hero) * 3.3);
+  heroS = Math.min(2, progress(hero) * 2.2);
   stages.forEach((el, k) => {
     const o = clamp(1 - Math.abs(heroS - k) * 2.6);
     el.style.opacity = o;
@@ -76,16 +76,36 @@ async function initCloud() {
   const rnd = (a = 1) => (Math.random() - 0.5) * 2 * a;
   const col = new THREE.Color();
 
-  // Each shape: N positions + N colours. Order = scroll order.
+  // Each shape: N local positions + N colours + per-point x offset (o), so a shape can
+  // hold two objects that each spin about their own centre. Order = scroll order.
   const make = (fn) => {
-    const p = new Float32Array(N * 3), c = new Float32Array(N * 3);
+    const p = new Float32Array(N * 3), c = new Float32Array(N * 3), o = new Float32Array(N);
     for (let i = 0; i < N; i++) {
-      const [x, y, z] = fn(i);
+      const [x, y, z, ox = 0] = fn(i);
       p.set([x, y, z], i * 3);
       c.set([col.r, col.g, col.b], i * 3);
+      o[i] = ox;
     }
-    return { p, c };
+    return { p, c, o };
   };
+  const knot = () => {
+    const u = Math.random() * 6.283, k = 0.8, j = 0.17;
+    col.setHSL(0.5 + 0.1 * (0.5 + 0.5 * Math.sin(u)), 0.9, 0.62);
+    return [
+      k * (2 + Math.cos(3 * u)) * Math.cos(2 * u) + rnd(j),
+      k * (2 + Math.cos(3 * u)) * Math.sin(2 * u) + rnd(j),
+      k * 1.2 * Math.sin(3 * u) + rnd(j),
+    ];
+  };
+  // red blood cell (biconcave disc, Evans-Fung profile), tilted toward camera
+  const cell = () => {
+    const r = Math.sqrt(Math.random()), th = Math.random() * 6.283, R = 2.3;
+    const h = 0.5 * R * Math.sqrt(1 - r * r) * (0.207 + 2.003 * r * r - 1.123 * r ** 4) * (Math.random() < 0.5 ? -1 : 1);
+    const x = R * r * Math.cos(th), z0 = R * r * Math.sin(th), t = 0.95;
+    col.setHSL(0.99, 0.85, 0.42 + 0.2 * r);
+    return [x, h * Math.cos(t) + z0 * Math.sin(t), z0 * Math.cos(t) - h * Math.sin(t)];
+  };
+  const S = 0.72, GAP = 2.7; // side-by-side scale and centre offset
   const shapes = [
     // 0: noise
     make(() => {
@@ -93,25 +113,12 @@ async function initCloud() {
       col.setHSL(0.58, 0.25, 0.3 + Math.random() * 0.25);
       return [r * Math.sin(ph) * Math.cos(th), r * Math.sin(ph) * Math.sin(th), r * Math.cos(ph)];
     }),
-    // 1: torus knot (structure)
-    make(() => {
-      const u = Math.random() * 6.283, k = 0.8, j = 0.17;
-      col.setHSL(0.5 + 0.1 * (0.5 + 0.5 * Math.sin(u)), 0.9, 0.62);
-      return [
-        k * (2 + Math.cos(3 * u)) * Math.cos(2 * u) + rnd(j),
-        k * (2 + Math.cos(3 * u)) * Math.sin(2 * u) + rnd(j),
-        k * 1.2 * Math.sin(3 * u) + rnd(j),
-      ];
+    // 1: structure (torus knot) left, generated red blood cell right
+    make((i) => {
+      const left = i % 2 === 0, [x, y, z] = left ? knot() : cell();
+      return [x * S, y * S, z * S, left ? -GAP : GAP];
     }),
-    // 2: red blood cell (biconcave disc, Evans-Fung profile), tilted toward camera
-    make(() => {
-      const r = Math.sqrt(Math.random()), th = Math.random() * 6.283, R = 2.3;
-      const h = 0.5 * R * Math.sqrt(1 - r * r) * (0.207 + 2.003 * r * r - 1.123 * r ** 4) * (Math.random() < 0.5 ? -1 : 1);
-      const x = R * r * Math.cos(th), z0 = R * r * Math.sin(th), t = 0.95;
-      col.setHSL(0.99, 0.85, 0.42 + 0.2 * r);
-      return [x, h * Math.cos(t) + z0 * Math.sin(t), z0 * Math.cos(t) - h * Math.sin(t)];
-    }),
-    // 3: time series with one anomaly
+    // 2: time series with one anomaly
     make(() => {
       const x = rnd(4.4);
       const spike = 1.9 * Math.exp(-(((x - 1.5) / 0.13) ** 2));
@@ -159,20 +166,25 @@ async function initCloud() {
     requestAnimationFrame(frame);
     if (!visible) return;
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
-    const i = Math.min(2, Math.floor(heroS)), t = smooth(clamp((heroS - i - 0.2) / 0.6));
+    const i = Math.min(1, Math.floor(heroS)), t = smooth(clamp((heroS - i - 0.2) / 0.6));
     const a = shapes[i], b = shapes[i + 1], time = now / 1000;
-    for (let j = 0; j < N * 3; j++) {
-      pos[j] = a.p[j] + (b.p[j] - a.p[j]) * t + Math.sin(time * 0.7 + j) * 0.012;
-      colr[j] = a.c[j] + (b.c[j] - a.c[j]) * t;
+
+    // Spin each object about its own centre, but face the camera for the time-series stage.
+    const flat = i === 1 ? t : 0;
+    if (!reduced) ang = (ang + dt * 0.16 * (1 - flat)) % 6.283;
+    const a0 = (ang > Math.PI ? ang - 6.283 : ang) * (1 - flat), cs = Math.cos(a0), sn = Math.sin(a0);
+    for (let n = 0, j = 0; n < N; n++, j += 3) {
+      const x = a.p[j] + (b.p[j] - a.p[j]) * t, z = a.p[j + 2] + (b.p[j + 2] - a.p[j + 2]) * t;
+      const w = Math.sin(time * 0.7 + j) * 0.012;
+      pos[j] = x * cs + z * sn + a.o[n] + (b.o[n] - a.o[n]) * t + w;
+      pos[j + 1] = a.p[j + 1] + (b.p[j + 1] - a.p[j + 1]) * t + w;
+      pos[j + 2] = z * cs - x * sn + w;
+      for (let k = 0; k < 3; k++) colr[j + k] = a.c[j + k] + (b.c[j + k] - a.c[j + k]) * t;
     }
     geo.attributes.position.needsUpdate = geo.attributes.color.needsUpdate = true;
 
-    // Spin freely, but face the camera for the time-series stage.
-    const flat = i === 2 ? t : 0;
-    if (!reduced) ang = (ang + dt * 0.16 * (1 - flat)) % 6.283;
-    const a0 = ang > Math.PI ? ang - 6.283 : ang;
     cx += (mx - cx) * 0.05; cy += (my - cy) * 0.05;
-    points.rotation.y = a0 * (1 - flat) + cx * 0.5;
+    points.rotation.y = cx * 0.5;
     points.rotation.x = cy * 0.35;
     renderer.render(scene, camera);
   };
